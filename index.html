@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photo Facts - Discover Science Around You!</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📸 Photo Facts</h1>
+            <p class="tagline">Snap a photo. Learn something amazing!</p>
+        </header>
+
+        <main>
+            <!-- API Key Section -->
+            <div id="api-key-section" class="card">
+                <h2>🔑 Setup</h2>
+                <p>Enter your Anthropic API key to get started:</p>
+                <div class="input-group">
+                    <input type="password" id="api-key-input" placeholder="sk-ant-...">
+                    <button id="save-key-btn" class="btn btn-primary">Save Key</button>
+                </div>
+                <p class="hint">Your key is stored locally and never sent anywhere except to Anthropic's API.</p>
+            </div>
+
+            <!-- Camera Section -->
+            <div id="camera-section" class="card hidden">
+                <div class="video-container">
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="canvas"></canvas>
+                    <img id="captured-image" class="hidden" alt="Captured photo">
+                </div>
+
+                <div class="controls">
+                    <button id="capture-btn" class="btn btn-capture">
+                        <span class="camera-icon">📷</span>
+                        Take Photo
+                    </button>
+                    <button id="retake-btn" class="btn btn-secondary hidden">
+                        🔄 Retake
+                    </button>
+                    <button id="analyze-btn" class="btn btn-primary hidden">
+                        🔬 Get Facts!
+                    </button>
+                </div>
+
+                <div id="switch-camera-container" class="hidden">
+                    <button id="switch-camera-btn" class="btn btn-small">
+                        🔄 Switch Camera
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results-section" class="card hidden">
+                <h2>🧪 Scientific Facts</h2>
+                <div id="object-name" class="object-name"></div>
+                <div id="facts-container" class="facts-container">
+                    <!-- Facts will be inserted here -->
+                </div>
+                <button id="new-photo-btn" class="btn btn-primary">
+                    📸 Take Another Photo
+                </button>
+            </div>
+
+            <!-- Loading Section -->
+            <div id="loading-section" class="card hidden">
+                <div class="loader"></div>
+                <p class="loading-text">Analyzing your photo...</p>
+                <p class="loading-subtext">Discovering amazing facts!</p>
+            </div>
+
+            <!-- Error Section -->
+            <div id="error-section" class="card hidden">
+                <h2>😕 Oops!</h2>
+                <p id="error-message"></p>
+                <button id="try-again-btn" class="btn btn-primary">Try Again</button>
+            </div>
+        </main>
+
+        <footer>
+            <p>Powered by AI • Made with curiosity 🔭</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
