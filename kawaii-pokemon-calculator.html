@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kawaii Pokemon Calculator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 50%, #ffeaa7 100%);
+            font-family: 'Quicksand', sans-serif;
+            padding: 20px;
+        }
+
+        .calculator-container {
+            position: relative;
+        }
+
+        /* Floating decorative Pokemon */
+        .floating-pokemon {
+            position: absolute;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .floating-pokemon.pikachu {
+            top: -60px;
+            right: -40px;
+            animation-delay: 0s;
+        }
+
+        .floating-pokemon.eevee {
+            top: 50px;
+            left: -70px;
+            animation-delay: 0.5s;
+        }
+
+        .floating-pokemon.jigglypuff {
+            bottom: -50px;
+            right: -50px;
+            animation-delay: 1s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(-5deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+
+        .calculator {
+            background: linear-gradient(145deg, #fff5f8, #ffe4ec);
+            border-radius: 30px;
+            padding: 25px;
+            box-shadow:
+                0 20px 60px rgba(255, 150, 180, 0.4),
+                0 0 0 5px rgba(255, 255, 255, 0.8),
+                inset 0 2px 10px rgba(255, 255, 255, 0.9);
+            border: 3px solid #ffb6c1;
+        }
+
+        .calculator-header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .calculator-header h1 {
+            color: #ff6b9d;
+            font-size: 1.4rem;
+            font-weight: 700;
+            text-shadow: 2px 2px 0 #fff;
+        }
+
+        .stars {
+            color: #ffd700;
+            font-size: 0.9rem;
+        }
+
+        .display {
+            background: linear-gradient(145deg, #e8f4f8, #d4f1f9);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 3px solid #87ceeb;
+            box-shadow: inset 0 4px 15px rgba(135, 206, 235, 0.3);
+        }
+
+        .display-text {
+            font-size: 2.5rem;
+            text-align: right;
+            color: #5a9aa8;
+            font-weight: 700;
+            min-height: 50px;
+            word-wrap: break-word;
+            overflow: hidden;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .btn {
+            position: relative;
+            border: none;
+            border-radius: 15px;
+            padding: 15px 10px;
+            font-size: 1.3rem;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-height: 70px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-number {
+            background: linear-gradient(145deg, #fff, #f0f0f0);
+            color: #666;
+            border: 2px solid #ddd;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-number:hover {
+            background: linear-gradient(145deg, #fff5f8, #ffe8ed);
+            border-color: #ffb6c1;
+        }
+
+        .btn-operator {
+            background: linear-gradient(145deg, #ffb6c1, #ff9aa2);
+            color: white;
+            border: 2px solid #ff8a9a;
+            box-shadow: 0 4px 15px rgba(255, 150, 180, 0.4);
+        }
+
+        .btn-operator:hover {
+            background: linear-gradient(145deg, #ff9aa2, #ff8a92);
+        }
+
+        .btn-equals {
+            background: linear-gradient(145deg, #98d8c8, #7fc8b8);
+            color: white;
+            border: 2px solid #6fb8a8;
+            box-shadow: 0 4px 15px rgba(152, 216, 200, 0.4);
+        }
+
+        .btn-equals:hover {
+            background: linear-gradient(145deg, #7fc8b8, #6fb8a8);
+        }
+
+        .btn-clear {
+            background: linear-gradient(145deg, #dda0dd, #da70d6);
+            color: white;
+            border: 2px solid #ba55d3;
+            box-shadow: 0 4px 15px rgba(221, 160, 221, 0.4);
+        }
+
+        .btn-clear:hover {
+            background: linear-gradient(145deg, #da70d6, #ba55d3);
+        }
+
+        .pokemon-icon {
+            font-size: 1.2rem;
+            margin-bottom: 2px;
+        }
+
+        .btn-text {
+            font-size: 1.1rem;
+        }
+
+        /* Pokemon sprites using PokeAPI */
+        .pokemon-sprite {
+            width: 32px;
+            height: 32px;
+            image-rendering: pixelated;
+            margin-bottom: 2px;
+        }
+
+        .floating-sprite {
+            width: 60px;
+            height: 60px;
+            image-rendering: pixelated;
+        }
+
+        /* Sparkle animation */
+        @keyframes sparkle {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.1); }
+        }
+
+        .sparkle {
+            animation: sparkle 2s ease-in-out infinite;
+        }
+
+        /* Hearts decoration */
+        .hearts {
+            position: absolute;
+            pointer-events: none;
+        }
+
+        .heart {
+            position: absolute;
+            color: #ff6b9d;
+            opacity: 0;
+            animation: heart-float 3s ease-in-out forwards;
+        }
+
+        @keyframes heart-float {
+            0% { opacity: 1; transform: translateY(0) scale(0.5); }
+            100% { opacity: 0; transform: translateY(-100px) scale(1.2); }
+        }
+
+        /* Cute face on display when idle */
+        .cute-face {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.5rem;
+        }
+
+        .display-wrapper {
+            position: relative;
+        }
+
+        /* Rainbow border animation on equals */
+        @keyframes rainbow {
+            0% { border-color: #ff6b6b; }
+            25% { border-color: #ffd93d; }
+            50% { border-color: #6bcb77; }
+            75% { border-color: #4d96ff; }
+            100% { border-color: #ff6b6b; }
+        }
+
+        .rainbow-border {
+            animation: rainbow 1s linear;
+        }
+
+        /* Bounce animation for result */
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .bounce {
+            animation: bounce 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator-container">
+        <!-- Floating decorative Pokemon -->
+        <div class="floating-pokemon pikachu">
+            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="Pikachu" class="floating-sprite">
+        </div>
+        <div class="floating-pokemon eevee">
+            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/133.png" alt="Eevee" class="floating-sprite">
+        </div>
+        <div class="floating-pokemon jigglypuff">
+            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/39.png" alt="Jigglypuff" class="floating-sprite">
+        </div>
+
+        <div class="calculator">
+            <div class="calculator-header">
+                <div class="stars">~ *</div>
+                <h1>Kawaii Pokemon Calculator</h1>
+                <div class="stars">* ~</div>
+            </div>
+
+            <div class="display-wrapper">
+                <div class="display" id="display">
+                    <div class="display-text" id="display-text">0</div>
+                </div>
+            </div>
+
+            <div class="buttons">
+                <!-- Row 1 -->
+                <button class="btn btn-clear" onclick="clearDisplay()">
+                    <span class="btn-text">AC</span>
+                </button>
+                <button class="btn btn-operator" onclick="appendOperator('/')">
+                    <span class="btn-text"></span>
+                </button>
+                <button class="btn btn-operator" onclick="appendOperator('*')">
+                    <span class="btn-text">×</span>
+                </button>
+                <button class="btn btn-operator" onclick="deleteLast()">
+                    <span class="btn-text"></span>
+                </button>
+
+                <!-- Row 2 -->
+                <button class="btn btn-number" onclick="appendNumber('7')">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/7.png" alt="Squirtle" class="pokemon-sprite">
+                    <span class="btn-text">7</span>
+                </button>
+                <button class="btn btn-number" onclick="appendNumber('8')">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/8.png" alt="Wartortle" class="pokemon-sprite">
+                    <span class="btn-text">8</span>
+                </button>
+                <button class="btn btn-number" onclick="appendNumber('9')">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/9.png" alt="Blastoise" class="pokemon-sprite">
+                    <span class="btn-text">9</span>
+                </button>
+                <button class="btn btn-operator" onclick="appendOperator('-')">
+                    <span class="btn-text"></span>
+                </button>
+
+                <!-- Row 3 -->
+                <button class="btn btn-number" onclick="appendNumber('4')">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/4.png" alt="Charmander" class="pokemon-sprite">
+                    <span class="btn-text">4</span>
+                </button>
+                <button class="btn btn-number" onclick="appendNumber('5')">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/5.png" alt="Charmeleon" class="pokemon-sprite">
+                    <span class="btn-text">5</span>
+                </button>
+                <button class="btn btn-number" onclick="appendNumber('6')">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/6.png" alt="Charizard" class="pokemon-sprite">
+                    <span class="btn-text">6</span>
+                </button>
+                <button class="btn btn-operator" onclick="appendOperator('+')">
+                    <span class="btn-text">+</span>
+                </button>
+
+                <!-- Row 4 -->
+                <button class="btn btn-number" onclick="appendNumber('1')">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png" alt="Bulbasaur" class="pokemon-sprite">
+                    <span class="btn-text">1</span>
+                </button>
+                <button class="btn btn-number" onclick="appendNumber('2')">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/2.png" alt="Ivysaur" class="pokemon-sprite">
+                    <span class="btn-text">2</span>
+                </button>
+                <button class="btn btn-number" onclick="appendNumber('3')">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/3.png" alt="Venusaur" class="pokemon-sprite">
+                    <span class="btn-text">3</span>
+                </button>
+                <button class="btn btn-equals" onclick="calculate()" style="grid-row: span 2;">
+                    <span class="btn-text">=</span>
+                </button>
+
+                <!-- Row 5 -->
+                <button class="btn btn-number" onclick="appendNumber('0')" style="grid-column: span 2;">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/175.png" alt="Togepi" class="pokemon-sprite">
+                    <span class="btn-text">0</span>
+                </button>
+                <button class="btn btn-number" onclick="appendNumber('.')">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/35.png" alt="Clefairy" class="pokemon-sprite">
+                    <span class="btn-text">.</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="hearts" id="hearts"></div>
+
+    <script>
+        let displayValue = '0';
+        let shouldResetDisplay = false;
+
+        function updateDisplay() {
+            const displayText = document.getElementById('display-text');
+            displayText.textContent = displayValue;
+        }
+
+        function appendNumber(num) {
+            createHeart();
+            playBoop();
+
+            if (shouldResetDisplay) {
+                displayValue = num;
+                shouldResetDisplay = false;
+            } else if (displayValue === '0' && num !== '.') {
+                displayValue = num;
+            } else if (num === '.' && displayValue.includes('.')) {
+                return;
+            } else {
+                displayValue += num;
+            }
+            updateDisplay();
+        }
+
+        function appendOperator(op) {
+            createHeart();
+            playBoop();
+
+            shouldResetDisplay = false;
+            const lastChar = displayValue.slice(-1);
+
+            if (['+', '-', '*', '/'].includes(lastChar)) {
+                displayValue = displayValue.slice(0, -1) + op;
+            } else {
+                displayValue += op;
+            }
+            updateDisplay();
+        }
+
+        function clearDisplay() {
+            displayValue = '0';
+            shouldResetDisplay = false;
+            updateDisplay();
+
+            // Add cute sparkle effect
+            const display = document.getElementById('display');
+            display.classList.add('sparkle');
+            setTimeout(() => display.classList.remove('sparkle'), 500);
+        }
+
+        function deleteLast() {
+            playBoop();
+            if (displayValue.length === 1) {
+                displayValue = '0';
+            } else {
+                displayValue = displayValue.slice(0, -1);
+            }
+            updateDisplay();
+        }
+
+        function calculate() {
+            try {
+                // Create celebration hearts
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => createHeart(), i * 100);
+                }
+
+                // Sanitize and evaluate
+                let expression = displayValue;
+
+                // Check for valid expression
+                if (/[+\-*/]$/.test(expression)) {
+                    expression = expression.slice(0, -1);
+                }
+
+                // Safe evaluation
+                const result = Function('"use strict"; return (' + expression + ')')();
+
+                // Handle special cases
+                if (!isFinite(result)) {
+                    displayValue = 'Error ~';
+                    shouldResetDisplay = true;
+                } else {
+                    // Round to avoid floating point issues
+                    displayValue = String(Math.round(result * 1000000000) / 1000000000);
+                    shouldResetDisplay = true;
+                }
+
+                // Add rainbow border animation
+                const display = document.getElementById('display');
+                display.classList.add('rainbow-border', 'bounce');
+                setTimeout(() => {
+                    display.classList.remove('rainbow-border', 'bounce');
+                }, 1000);
+
+            } catch (e) {
+                displayValue = 'Error ~';
+                shouldResetDisplay = true;
+            }
+            updateDisplay();
+        }
+
+        function createHeart() {
+            const heartsContainer = document.getElementById('hearts');
+            const heart = document.createElement('div');
+            heart.className = 'heart';
+            heart.innerHTML = ['', '', '', ''][Math.floor(Math.random() * 4)];
+            heart.style.left = Math.random() * window.innerWidth + 'px';
+            heart.style.top = Math.random() * window.innerHeight + 'px';
+            heart.style.fontSize = (Math.random() * 20 + 10) + 'px';
+            heartsContainer.appendChild(heart);
+
+            setTimeout(() => heart.remove(), 3000);
+        }
+
+        function playBoop() {
+            // Create a cute boop sound using Web Audio API
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+
+                oscillator.frequency.value = 800 + Math.random() * 400;
+                oscillator.type = 'sine';
+
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } catch (e) {
+                // Audio not supported, that's okay!
+            }
+        }
+
+        // Keyboard support
+        document.addEventListener('keydown', function(e) {
+            const key = e.key;
+
+            if (/[0-9]/.test(key)) {
+                appendNumber(key);
+            } else if (key === '.') {
+                appendNumber('.');
+            } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                appendOperator(key);
+            } else if (key === 'Enter' || key === '=') {
+                calculate();
+            } else if (key === 'Escape' || key === 'c' || key === 'C') {
+                clearDisplay();
+            } else if (key === 'Backspace') {
+                deleteLast();
+            }
+        });
+
+        // Add random sparkles periodically
+        setInterval(() => {
+            if (Math.random() > 0.7) {
+                createHeart();
+            }
+        }, 2000);
+    </script>
+</body>
+</html>
