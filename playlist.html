@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>92 BPM Playlist</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e3a5f 100%);
+            --card: rgba(255, 255, 255, 0.96);
+            --text: #1e293b;
+            --muted: #64748b;
+            --shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 560px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header { text-align: center; padding: 28px 0 16px; color: #fff; }
+        header h1 { font-size: 2.3rem; text-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+        .tagline { opacity: 0.9; margin-top: 6px; }
+        .bpm-badge {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 6px 16px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.25);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 18px;
+            box-shadow: var(--shadow);
+        }
+
+        /* Player */
+        .player-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #000;
+        }
+        .player-wrap iframe { width: 100%; height: 100%; border: 0; }
+
+        .now-playing {
+            margin-top: 16px;
+            text-align: center;
+        }
+        .now-playing .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+        }
+        .now-playing .title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .now-playing .artist { color: var(--muted); }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin-top: 18px;
+        }
+        .btn {
+            border: none;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: var(--text);
+            cursor: pointer;
+            font-size: 1.1rem;
+            width: 48px;
+            height: 48px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+        .btn:hover { background: #e2e8f0; transform: translateY(-2px); }
+        .btn-play {
+            background: var(--primary);
+            color: #fff;
+            width: 64px;
+            height: 64px;
+            font-size: 1.5rem;
+        }
+        .btn-play:hover { background: var(--primary-hover); box-shadow: 0 8px 20px rgba(99,102,241,0.45); }
+
+        .toggle-row {
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            margin-top: 16px;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+        .toggle-row label { cursor: pointer; user-select: none; }
+
+        /* Track list */
+        .list-title {
+            color: #fff;
+            font-size: 1.05rem;
+            margin: 4px 4px 10px;
+            opacity: 0.9;
+        }
+        ol.tracklist { list-style: none; }
+        .track {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+        .track:hover { background: #f1f5f9; }
+        .track.active {
+            background: linear-gradient(135deg, #ede9fe 0%, #dbeafe 100%);
+        }
+        .track .num {
+            width: 26px;
+            text-align: center;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+            flex-shrink: 0;
+        }
+        .track.active .num { color: var(--primary); font-weight: 700; }
+        .track .meta { flex: 1; min-width: 0; }
+        .track .t-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .track .t-artist { font-size: 0.85rem; color: var(--muted); }
+        .track .eq {
+            display: none;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+        .track.active .eq { display: inline; }
+
+        footer {
+            text-align: center;
+            padding: 18px;
+            color: rgba(255,255,255,0.7);
+            font-size: 0.85rem;
+        }
+        footer a { color: rgba(255,255,255,0.9); }
+
+        @media (max-width: 480px) {
+            header h1 { font-size: 1.9rem; }
+            .card { padding: 16px; border-radius: 20px; }
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root { --card: rgba(30,41,59,0.96); --text: #f1f5f9; --muted: #94a3b8; }
+            .btn { background: #334155; color: #f1f5f9; }
+            .btn:hover { background: #475569; }
+            .track:hover { background: #1e293b; }
+            .track.active { background: linear-gradient(135deg, #312e81 0%, #1e3a5f 100%); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎵 92 BPM Playlist</h1>
+            <p class="tagline">Twelve tracks on the same pulse, played back to back.</p>
+            <span class="bpm-badge">92 BPM · 184 in double-time</span>
+        </header>
+
+        <main>
+            <div class="card">
+                <div class="player-wrap">
+                    <div id="player"></div>
+                </div>
+
+                <div class="now-playing">
+                    <div class="label">Now Playing</div>
+                    <div class="title" id="np-title">—</div>
+                    <div class="artist" id="np-artist"></div>
+                </div>
+
+                <div class="controls">
+                    <button class="btn" id="prev-btn" title="Previous" aria-label="Previous">⏮</button>
+                    <button class="btn btn-play" id="play-btn" title="Play / Pause" aria-label="Play or pause">▶</button>
+                    <button class="btn" id="next-btn" title="Next" aria-label="Next">⏭</button>
+                </div>
+
+                <div class="toggle-row">
+                    <label><input type="checkbox" id="autoplay-toggle" checked> Auto-advance</label>
+                    <label><input type="checkbox" id="loop-toggle"> Loop playlist</label>
+                </div>
+            </div>
+
+            <h2 class="list-title">Tracklist</h2>
+            <div class="card">
+                <ol class="tracklist" id="tracklist"></ol>
+            </div>
+        </main>
+
+        <footer>
+            <p>Plays via the YouTube player (top search result per track).<br>
+            Click any track to jump to it.</p>
+        </footer>
+    </div>
+
+    <script>
+        // Same pulse (92 BPM; some apps show 184 = double-time).
+        const tracks = [
+            { title: "Diamonds", artist: "Rihanna" },
+            { title: "Out of the Woods", artist: "Taylor Swift" },
+            { title: "Love Me Like You Do", artist: "Ellie Goulding" },
+            { title: "We Are Young", artist: "fun." },
+            { title: "better off", artist: "Ariana Grande" },
+            { title: "Show Me Love", artist: "Robyn" },
+            { title: "One Love", artist: "Nas" },
+            { title: "Cult of Personality", artist: "Living Colour" },
+            { title: "Make It Wit Chu", artist: "Queens of the Stone Age" },
+            { title: "Face Down", artist: "The Red Jumpsuit Apparatus" },
+            { title: "When the Sun Hits", artist: "Slowdive" },
+            { title: "Don't Threaten Me with a Good Time", artist: "Panic! at the Disco" }
+        ];
+
+        let player = null;
+        let playerReady = false;
+        let current = 0;
+
+        // ---- Build the track list UI ----
+        const listEl = document.getElementById('tracklist');
+        tracks.forEach((t, i) => {
+            const li = document.createElement('li');
+            li.className = 'track';
+            li.dataset.index = i;
+            li.innerHTML = `
+                <span class="num">${i + 1}</span>
+                <span class="meta">
+                    <span class="t-title">${escapeHtml(t.title)}</span>
+                    <span class="t-artist">${escapeHtml(t.artist)}</span>
+                </span>
+                <span class="eq">♫</span>`;
+            li.addEventListener('click', () => playTrack(i));
+            listEl.appendChild(li);
+        });
+
+        function escapeHtml(s) {
+            return s.replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        // ---- YouTube IFrame API ----
+        const tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(tag);
+
+        window.onYouTubeIframeAPIReady = function () {
+            player = new YT.Player('player', {
+                playerVars: {
+                    autoplay: 0,
+                    rel: 0,
+                    modestbranding: 1,
+                    playsinline: 1
+                },
+                events: {
+                    onReady: () => {
+                        playerReady = true;
+                        loadTrack(0, false);
+                    },
+                    onStateChange: onStateChange
+                }
+            });
+        };
+
+        function query(i) {
+            return `${tracks[i].artist} ${tracks[i].title} official audio`;
+        }
+
+        // Load a track's top search result. autoplay=true starts it.
+        function loadTrack(i, autoplay) {
+            current = (i + tracks.length) % tracks.length;
+            highlight(current);
+            updateNowPlaying(current);
+            if (!playerReady) return;
+            // listType:'search' loads results for the query; index 0 is the top hit.
+            player.loadPlaylist({ listType: 'search', list: query(current), index: 0 });
+            if (!autoplay) {
+                // Cue without playing: pause shortly after load.
+                setTimeout(() => { try { player.pauseVideo(); } catch (e) {} }, 350);
+                setPlayIcon(false);
+            } else {
+                setPlayIcon(true);
+            }
+        }
+
+        function playTrack(i) {
+            loadTrack(i, true);
+        }
+
+        function onStateChange(e) {
+            if (e.data === YT.PlayerState.ENDED) {
+                const autoAdvance = document.getElementById('autoplay-toggle').checked;
+                const loop = document.getElementById('loop-toggle').checked;
+                if (!autoAdvance) { setPlayIcon(false); return; }
+                const isLast = current === tracks.length - 1;
+                if (isLast && !loop) { setPlayIcon(false); return; }
+                loadTrack(current + 1, true);
+            } else if (e.data === YT.PlayerState.PLAYING) {
+                setPlayIcon(true);
+            } else if (e.data === YT.PlayerState.PAUSED) {
+                setPlayIcon(false);
+            }
+        }
+
+        // ---- Controls ----
+        document.getElementById('play-btn').addEventListener('click', () => {
+            if (!playerReady) return;
+            const state = player.getPlayerState();
+            if (state === YT.PlayerState.PLAYING) {
+                player.pauseVideo();
+            } else {
+                player.playVideo();
+            }
+        });
+        document.getElementById('next-btn').addEventListener('click', () => loadTrack(current + 1, true));
+        document.getElementById('prev-btn').addEventListener('click', () => loadTrack(current - 1, true));
+
+        function setPlayIcon(playing) {
+            document.getElementById('play-btn').textContent = playing ? '⏸' : '▶';
+        }
+
+        function highlight(i) {
+            document.querySelectorAll('.track').forEach(el => {
+                el.classList.toggle('active', Number(el.dataset.index) === i);
+            });
+        }
+
+        function updateNowPlaying(i) {
+            document.getElementById('np-title').textContent = tracks[i].title;
+            document.getElementById('np-artist').textContent = tracks[i].artist;
+        }
+    </script>
+</body>
+</html>
