@@ -164,6 +164,24 @@
         }
         .track.active .eq { display: inline; }
 
+        .track .pin {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 1rem;
+            opacity: 0.45;
+            padding: 4px 6px;
+            border-radius: 8px;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+        .track .pin:hover { opacity: 1; background: rgba(99,102,241,0.12); }
+        .track.pinned .pin { opacity: 1; }
+        .track.pinned .t-title::after {
+            content: " 📌";
+            font-size: 0.8rem;
+        }
+
         footer {
             text-align: center;
             padding: 18px;
@@ -226,7 +244,8 @@
 
         <footer>
             <p>Plays via the YouTube player (top search result per track).<br>
-            Click any track to jump to it.</p>
+            Click any track to jump to it. Hit <strong>✎</strong> to pin a specific
+            video if a song ever resolves to the wrong one.</p>
         </footer>
     </div>
 
@@ -251,6 +270,28 @@
         let playerReady = false;
         let current = 0;
 
+        // ---- Per-track overrides (pin a specific YouTube video) ----
+        // Default = search the top result; override = pinned 11-char video ID.
+        const OVERRIDE_KEY = 'bpm92.overrides';
+        let overrides = loadOverrides();
+
+        function loadOverrides() {
+            try { return JSON.parse(localStorage.getItem(OVERRIDE_KEY)) || {}; }
+            catch (e) { return {}; }
+        }
+        function saveOverrides() {
+            try { localStorage.setItem(OVERRIDE_KEY, JSON.stringify(overrides)); }
+            catch (e) {}
+        }
+        // Accept a full YouTube URL or a bare video ID; returns the 11-char ID or null.
+        function parseVideoId(input) {
+            if (!input) return null;
+            const s = input.trim();
+            if (/^[\w-]{11}$/.test(s)) return s;
+            const m = s.match(/(?:v=|\/embed\/|youtu\.be\/|\/shorts\/)([\w-]{11})/);
+            return m ? m[1] : null;
+        }
+
         // ---- Build the track list UI ----
         const listEl = document.getElementById('tracklist');
         tracks.forEach((t, i) => {
@@ -263,10 +304,44 @@
                     <span class="t-title">${escapeHtml(t.title)}</span>
                     <span class="t-artist">${escapeHtml(t.artist)}</span>
                 </span>
-                <span class="eq">♫</span>`;
-            li.addEventListener('click', () => playTrack(i));
+                <span class="eq">♫</span>
+                <button class="pin" title="Pin a specific YouTube video for this track" aria-label="Pin a video">✎</button>`;
+            li.querySelector('.meta').addEventListener('click', () => playTrack(i));
+            li.querySelector('.num').addEventListener('click', () => playTrack(i));
+            li.querySelector('.pin').addEventListener('click', (e) => {
+                e.stopPropagation();
+                editOverride(i);
+            });
             listEl.appendChild(li);
         });
+        refreshPinnedMarks();
+
+        function editOverride(i) {
+            const existing = overrides[i] || '';
+            const input = prompt(
+                `Pin a YouTube video for "${tracks[i].title}" — ${tracks[i].artist}.\n` +
+                `Paste a YouTube link or video ID, or leave blank to clear and use search:`,
+                existing);
+            if (input === null) return; // cancelled
+            const id = parseVideoId(input);
+            if (input.trim() === '') {
+                delete overrides[i];
+            } else if (id) {
+                overrides[i] = id;
+            } else {
+                alert("Couldn't find a valid YouTube video ID in that. No change made.");
+                return;
+            }
+            saveOverrides();
+            refreshPinnedMarks();
+            if (i === current) loadTrack(i, false); // re-cue with the new source
+        }
+
+        function refreshPinnedMarks() {
+            document.querySelectorAll('.track').forEach(el => {
+                el.classList.toggle('pinned', overrides[el.dataset.index] != null);
+            });
+        }
 
         function escapeHtml(s) {
             return s.replace(/[&<>"']/g, c => ({
@@ -307,8 +382,14 @@
             highlight(current);
             updateNowPlaying(current);
             if (!playerReady) return;
-            // listType:'search' loads results for the query; index 0 is the top hit.
-            player.loadPlaylist({ listType: 'search', list: query(current), index: 0 });
+            const pinned = overrides[current];
+            if (pinned) {
+                // Pinned: play the exact video the user locked for this track.
+                player.loadVideoById(pinned);
+            } else {
+                // Default: listType:'search' loads results; index 0 is the top hit.
+                player.loadPlaylist({ listType: 'search', list: query(current), index: 0 });
+            }
             if (!autoplay) {
                 // Cue without playing: pause shortly after load.
                 setTimeout(() => { try { player.pauseVideo(); } catch (e) {} }, 350);
