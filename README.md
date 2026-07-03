@@ -26,6 +26,9 @@ offer, and get:
 - Similar-role chips to benchmark against adjacent titles in one click
 - Estimated take-home pay after CPF (2026 rates) and resident income tax
 - A negotiation playbook with concrete, data-backed counter-offer numbers
+- A **live market check** — one click makes *your browser* pull current MyCareersFuture
+  postings for the role and benchmark your offer against today's market (with a graceful
+  fallback link if the API refuses cross-site requests)
 - A shareable link to the result, and a deep link to live MyCareersFuture listings
 
 **Compare offers** — up to 4 offers side by side on what they're *really* worth:

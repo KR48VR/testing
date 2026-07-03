@@ -320,6 +320,16 @@ footer.site a { color: var(--text-secondary); }
       </div>
 
       <div class="card">
+        <h2>Live market check</h2>
+        <p class="sub">Benchmark against postings that are on MyCareersFuture <em>right now</em> — your browser calls their public API directly, nothing goes through any server.</p>
+        <div class="actions">
+          <button class="btn btn-ghost" id="live-btn">📡 Fetch live postings</button>
+          <span class="hint" id="live-status"></span>
+        </div>
+        <div id="live-results"></div>
+      </div>
+
+      <div class="card">
         <h2>What you'd actually take home</h2>
         <p class="sub" id="takehome-sub"></p>
         <div class="tiles" id="takehome-tiles"></div>
@@ -828,6 +838,12 @@ function runCheck(fromHash) {
   $("#tips-list").innerHTML = tips.map(t => `<li>${t}</li>`).join("");
   $("#mcf-link").innerHTML = `<a href="https://www.mycareersfuture.gov.sg/search?search=${encodeURIComponent(role[0])}&sortBy=relevancy" target="_blank" rel="noopener">Browse live ${esc(role[0])} listings on MyCareersFuture →</a>`;
 
+  lastCheck = { role, exp, salary };
+  $("#live-results").innerHTML = "";
+  $("#live-status").textContent = "";
+  $("#live-btn").disabled = false;
+  if (LIVE_CACHE[role[0]]) renderLive(LIVE_CACHE[role[0]]);
+
   $("#check-results").classList.remove("hidden");
   $("#share-btn").hidden = false;
   if (!fromHash) {
@@ -867,6 +883,98 @@ $("#share-btn").addEventListener("click", async () => {
     $("#copied-note").classList.remove("hidden");
     setTimeout(() => $("#copied-note").classList.add("hidden"), 2000);
   } catch { prompt("Copy this link:", location.href); }
+});
+
+/* ================= LIVE MYCAREERSFUTURE CHECK ================= */
+/* Runs entirely in the visitor's browser. Same filtering rules as
+   scripts/scrape-mcf.js: title/alias relevance, monthly midpoints, sanity clamps. */
+let lastCheck = null;
+const LIVE_CACHE = {};
+const LIVE_MIN_N = 12;
+
+function liveMonthly(sal) {
+  if (!sal) return null;
+  const vals = [sal.minimum, sal.maximum].map(Number).filter(v => v > 0);
+  if (!vals.length) return null;
+  let mid = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const type = ((sal.type && (sal.type.salaryType || sal.type)) || "Monthly").toString().toLowerCase();
+  if (type.startsWith("annual") || type.startsWith("year")) mid /= 12;
+  if (type.startsWith("hour")) mid *= 44 * 4.33;
+  if (type.startsWith("day")) mid *= 21.7;
+  return mid >= 800 && mid <= 80000 ? mid : null;
+}
+function liveRelevant(title, role) {
+  const t = " " + String(title || "").toLowerCase() + " ";
+  if ([role[0].toLowerCase(), ...role[3]].some(n => t.includes(n))) return true;
+  const tokens = role[0].toLowerCase().split(" ").filter(w => w.length > 3);
+  return tokens.length > 0 && tokens.every(w => t.includes(w));
+}
+function livePctl(sorted, q) {
+  const idx = (sorted.length - 1) * q, lo = Math.floor(idx), hi = Math.ceil(idx);
+  return Math.round((sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo)) / 50) * 50;
+}
+
+async function fetchLive(role, onProgress) {
+  const values = [];
+  let seen = 0;
+  for (let page = 0; page < 3; page++) {
+    onProgress(`Fetching postings… page ${page + 1} of up to 3`);
+    const res = await fetch(`https://api.mycareersfuture.gov.sg/v2/search?limit=100&page=${page}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: "", search: role[0].toLowerCase() }),
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const results = data.results || [];
+    seen += results.length;
+    for (const r of results) {
+      if (!liveRelevant(r.title, role)) continue;
+      const v = liveMonthly(r.salary);
+      if (v) values.push(v);
+    }
+    if (results.length < 100) break;
+    await new Promise(r => setTimeout(r, 250));
+  }
+  values.sort((a, b) => a - b);
+  return {
+    n: values.length, seen,
+    fetchedAt: new Date().toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" }),
+    p: values.length >= LIVE_MIN_N ? [0.10, 0.25, 0.50, 0.75, 0.90].map(q => livePctl(values, q)) : null,
+  };
+}
+
+function renderLive(live) {
+  const { role, exp, salary } = lastCheck;
+  const box = $("#live-results");
+  const mcfUrl = `https://www.mycareersfuture.gov.sg/search?search=${encodeURIComponent(role[0])}&sortBy=relevancy`;
+  if (!live.p) {
+    box.innerHTML = `<p class="sub" style="margin:12px 0 0">Only ${live.n} matching posting${live.n === 1 ? "" : "s"} with salary data right now — too few for reliable percentiles. <a href="${mcfUrl}" target="_blank" rel="noopener" style="color:var(--accent)">Browse them directly →</a></p>`;
+    return;
+  }
+  const pLive = adjusted(live.p, exp);
+  const pctLive = percentileOf(salary, pLive);
+  box.innerHTML = `
+    <p class="sub" style="margin:14px 0 4px">From <strong>${live.n}</strong> matching postings live on MyCareersFuture (${live.fetchedAt}), adjusted for ${EXP_LABEL[exp]}: your offer sits at the <strong>${ord(pctLive)} percentile</strong> of today's market (live median ${fmt$(pLive[2])}).</p>
+    <div class="chart-wrap" id="live-chart"></div>`;
+  renderRangeChart($("#live-chart"), pLive, salary, "Your offer");
+}
+
+$("#live-btn").addEventListener("click", async () => {
+  if (!lastCheck) return;
+  const btn = $("#live-btn"), status = $("#live-status");
+  btn.disabled = true;
+  try {
+    const live = LIVE_CACHE[lastCheck.role[0]] ||
+      (LIVE_CACHE[lastCheck.role[0]] = await fetchLive(lastCheck.role, msg => status.textContent = msg));
+    status.textContent = "";
+    renderLive(live);
+  } catch (e) {
+    delete LIVE_CACHE[lastCheck.role[0]];
+    btn.disabled = false;
+    status.textContent = "";
+    $("#live-results").innerHTML = `<p class="sub" style="margin:12px 0 0">Couldn't reach MyCareersFuture's API from your browser (it may block cross-site requests, or you're offline). No harm done — <a href="https://www.mycareersfuture.gov.sg/search?search=${encodeURIComponent(lastCheck.role[0])}&sortBy=relevancy" target="_blank" rel="noopener" style="color:var(--accent)">browse the live listings directly →</a> or refresh the built-in dataset with <code>scripts/scrape-mcf.js</code>.</p>`;
+  }
 });
 
 /* ================= TAB: COMPARE ================= */
