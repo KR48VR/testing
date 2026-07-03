@@ -1,18 +1,6 @@
-# Photo Facts
+# Mini Apps
 
-Snap a photo of anything around you and get 3 fun scientific facts about it!
-
-## How to Use
-
-1. Open `index.html` in your browser (or serve it locally)
-2. Enter your Anthropic API key when prompted
-3. Allow camera access
-4. Point at something interesting and tap "Take Photo"
-5. Tap "Get Facts!" to discover amazing scientific facts
-
-## Running Locally
-
-Simply open `index.html` in a modern browser, or use a local server:
+Small, self-contained web apps. Each runs entirely in the browser — open the HTML file directly or serve the folder locally:
 
 ```bash
 # Using Python
@@ -22,16 +10,45 @@ python -m http.server 8000
 npx serve
 ```
 
-Then visit `http://localhost:8000`
+---
 
-## Requirements
+## 💰 PayCheck SG (`paycheck-sg.html`)
 
-- Modern browser with camera support
-- Anthropic API key (get one at https://console.anthropic.com)
+Know your worth. A Singapore salary checker and offer-comparison tool, inspired by
+[Lowball](https://sglowball.vercel.app/) (featured in The Straits Times) — and built to go further.
 
-## Features
+**Check my offer** — type a job title (85+ roles with fuzzy alias matching), pick your
+experience level, enter the monthly offer, and get:
 
-- Front/back camera switching on mobile
-- Works offline after initial load (except for AI analysis)
-- Dark mode support
-- Responsive design for all screen sizes
+- A verdict — lowballed / below market / fair / above market — with your exact market percentile
+- A P10–P90 market range chart with your offer plotted on it
+- Estimated take-home pay after CPF (2026 rates) and resident income tax
+- A negotiation playbook with concrete, data-backed counter-offer numbers
+- A shareable link to the result, and a deep link to live MyCareersFuture listings
+
+**Compare offers** — up to 4 offers side by side on what they're *really* worth:
+base + bonus + employer CPF (total compensation), estimated take-home, and an
+**effective hourly rate** that accounts for annual leave, WFH days, and commute time.
+
+**Browse benchmarks** — the full salary dataset (monthly gross percentiles for ~85
+Singapore roles), filterable, with the methodology spelled out.
+
+Extras: dark mode, mobile responsive, 100% client-side — no account, no tracking,
+nothing leaves your browser. Benchmarks are estimates compiled from public data
+(MOM Occupational Wage tables, Graduate Employment Surveys, job-portal ranges), mid-2025.
+
+---
+
+## 📸 Photo Facts (`index.html`, `photo-facts.html`)
+
+Snap a photo of anything around you and get 3 fun scientific facts about it!
+
+1. Open `index.html` in your browser (or serve it locally)
+2. Enter your Anthropic API key when prompted (get one at https://console.anthropic.com)
+3. Allow camera access
+4. Point at something interesting and tap "Take Photo"
+5. Tap "Get Facts!" to discover amazing scientific facts
+
+Features: front/back camera switching on mobile, works offline after initial load
+(except for AI analysis), dark mode, responsive design. `photo-facts.html` is the
+single-file version.

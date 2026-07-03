@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="PayCheck SG — check if your Singapore salary offer is a lowball, compare multiple offers on true total compensation, and see estimated take-home pay after CPF and tax.">
+<title>PayCheck SG — Salary Checker &amp; Offer Comparison</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+<style>
+:root {
+  --page:            #f9f9f7;
+  --surface-1:       #fcfcfb;
+  --text-primary:    #0b0b0b;
+  --text-secondary:  #52514e;
+  --text-muted:      #898781;
+  --gridline:        #e1e0d9;
+  --baseline:        #c3c2b7;
+  --border:          rgba(11,11,11,0.10);
+  --series-1:        #2a78d6;   /* blue  — base salary   */
+  --series-2:        #1baf7a;   /* aqua  — bonus/variable */
+  --series-3:        #eda100;   /* yellow — employer CPF  */
+  --band-outer:      #86b6ef;   /* seq 250 — P10–P90      */
+  --band-inner:      #2a78d6;   /* seq 450 — P25–P75      */
+  --status-good:     #0ca30c;
+  --status-warning:  #fab219;
+  --status-serious:  #ec835a;
+  --status-critical: #d03b3b;
+  --good-text:       #006300;
+  --accent:          #2a78d6;
+  --accent-ink:      #ffffff;
+  --shadow:          0 1px 2px rgba(11,11,11,0.05), 0 4px 14px rgba(11,11,11,0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page:            #0d0d0d;
+    --surface-1:       #1a1a19;
+    --text-primary:    #ffffff;
+    --text-secondary:  #c3c2b7;
+    --text-muted:      #898781;
+    --gridline:        #2c2c2a;
+    --baseline:        #383835;
+    --border:          rgba(255,255,255,0.10);
+    --series-1:        #3987e5;
+    --series-2:        #199e70;
+    --series-3:        #c98500;
+    --band-outer:      #184f95;
+    --band-inner:      #3987e5;
+    --good-text:       #0ca30c;
+    --accent:          #3987e5;
+    --shadow:          0 1px 2px rgba(0,0,0,0.4), 0 4px 14px rgba(0,0,0,0.35);
+  }
+}
+:root[data-theme="light"] {
+  --page:            #f9f9f7;
+  --surface-1:       #fcfcfb;
+  --text-primary:    #0b0b0b;
+  --text-secondary:  #52514e;
+  --text-muted:      #898781;
+  --gridline:        #e1e0d9;
+  --baseline:        #c3c2b7;
+  --border:          rgba(11,11,11,0.10);
+  --series-1:        #2a78d6;
+  --series-2:        #1baf7a;
+  --series-3:        #eda100;
+  --band-outer:      #86b6ef;
+  --band-inner:      #2a78d6;
+  --good-text:       #006300;
+  --accent:          #2a78d6;
+  --shadow:          0 1px 2px rgba(11,11,11,0.05), 0 4px 14px rgba(11,11,11,0.06);
+}
+:root[data-theme="dark"] {
+  --page:            #0d0d0d;
+  --surface-1:       #1a1a19;
+  --text-primary:    #ffffff;
+  --text-secondary:  #c3c2b7;
+  --text-muted:      #898781;
+  --gridline:        #2c2c2a;
+  --baseline:        #383835;
+  --border:          rgba(255,255,255,0.10);
+  --series-1:        #3987e5;
+  --series-2:        #199e70;
+  --series-3:        #c98500;
+  --band-outer:      #184f95;
+  --band-inner:      #3987e5;
+  --good-text:       #0ca30c;
+  --accent:          #3987e5;
+  --shadow:          0 1px 2px rgba(0,0,0,0.4), 0 4px 14px rgba(0,0,0,0.35);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--page);
+  color: var(--text-primary);
+  line-height: 1.55;
+  min-height: 100vh;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 16px 64px; }
+
+header.site {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 0 8px;
+}
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand h1 { font-size: 1.45rem; letter-spacing: -0.02em; }
+.brand .flag { font-size: 1.3rem; }
+.tagline { color: var(--text-secondary); font-size: 0.95rem; margin: 2px 0 18px; }
+#theme-toggle {
+  background: var(--surface-1); border: 1px solid var(--border); color: var(--text-secondary);
+  border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 0.85rem;
+}
+#theme-toggle:hover { color: var(--text-primary); }
+
+nav.tabs { display: flex; gap: 6px; margin-bottom: 20px; border-bottom: 1px solid var(--gridline); }
+nav.tabs button {
+  appearance: none; background: none; border: none; cursor: pointer;
+  font: inherit; font-size: 0.95rem; font-weight: 500; color: var(--text-secondary);
+  padding: 10px 14px; border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+nav.tabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent); }
+nav.tabs button:hover { color: var(--text-primary); }
+
+.card {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 14px; padding: 22px; margin-bottom: 18px; box-shadow: var(--shadow);
+}
+.card h2 { font-size: 1.1rem; margin-bottom: 4px; }
+.card .sub { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 16px; }
+.hidden { display: none !important; }
+
+/* ---------- forms ---------- */
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 5px; }
+.field input[type="text"], .field input[type="number"], .field select {
+  width: 100%; padding: 10px 12px; font: inherit; color: var(--text-primary);
+  background: var(--page); border: 1px solid var(--baseline); border-radius: 9px;
+}
+.field input:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.grid-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 640px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+.hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+
+.btn {
+  appearance: none; border: none; cursor: pointer; font: inherit; font-weight: 600;
+  border-radius: 10px; padding: 11px 20px; font-size: 0.95rem;
+}
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-ghost { background: none; border: 1px solid var(--baseline); color: var(--text-secondary); }
+.btn-ghost:hover { color: var(--text-primary); }
+.btn-small { padding: 6px 12px; font-size: 0.83rem; border-radius: 8px; }
+
+/* combobox */
+.combo { position: relative; }
+.combo-list {
+  position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px);
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+  box-shadow: var(--shadow); max-height: 280px; overflow-y: auto; list-style: none;
+}
+.combo-list li { padding: 9px 13px; cursor: pointer; font-size: 0.92rem; }
+.combo-list li .cat { color: var(--text-muted); font-size: 0.78rem; margin-left: 6px; }
+.combo-list li:hover, .combo-list li[aria-selected="true"] { background: var(--page); }
+.combo-list li[aria-selected="true"] { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+
+/* ---------- verdict ---------- */
+.verdict { display: flex; align-items: flex-start; gap: 14px; }
+.verdict .badge {
+  flex: none; width: 46px; height: 46px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+}
+.verdict h3 { font-size: 1.35rem; letter-spacing: -0.01em; }
+.verdict .explain { color: var(--text-secondary); font-size: 0.95rem; margin-top: 3px; }
+.verdict .pct { font-weight: 600; color: var(--text-primary); }
+
+/* stat tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 6px; }
+.tile { background: var(--page); border: 1px solid var(--border); border-radius: 11px; padding: 13px 15px; }
+.tile .t-label { font-size: 0.78rem; color: var(--text-secondary); }
+.tile .t-value { font-size: 1.25rem; font-weight: 600; margin-top: 2px; }
+.tile .t-note { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; }
+
+/* charts */
+.chart-wrap { overflow-x: auto; }
+.chart-wrap svg { display: block; width: 100%; height: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 2px 0; font-size: 0.83rem; color: var(--text-secondary); }
+.legend .key { display: inline-flex; align-items: center; gap: 6px; }
+.legend .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+#tooltip {
+  position: fixed; z-index: 99; pointer-events: none; display: none;
+  background: var(--text-primary); color: var(--surface-1);
+  font-size: 0.8rem; padding: 6px 10px; border-radius: 7px; max-width: 260px;
+  box-shadow: var(--shadow);
+}
+
+/* negotiation tips */
+.tips li { margin: 8px 0 8px 4px; color: var(--text-secondary); font-size: 0.93rem; list-style: none; padding-left: 24px; position: relative; }
+.tips li::before { content: "→"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+.tips li strong { color: var(--text-primary); }
+
+/* offers */
+.offer-card { background: var(--page); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; position: relative; }
+.offer-card .offer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.offer-card .offer-head .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+.offer-card .offer-head span.name { font-weight: 600; font-size: 0.95rem; }
+.remove-offer { background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 1rem; }
+.remove-offer:hover { color: var(--status-critical); }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 700px) { .grid-4 { grid-template-columns: 1fr 1fr; } }
+
+/* tables */
+.tbl-wrap { overflow-x: auto; }
+table.data { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.data th { text-align: left; color: var(--text-secondary); font-weight: 600; font-size: 0.8rem; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--gridline); white-space: nowrap; }
+table.data td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--gridline); white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.data td:first-child, table.data th:first-child { padding-left: 2px; }
+table.data .num { text-align: right; }
+table.data th.num { text-align: right; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 0.78rem; font-weight: 600; border-radius: 999px; padding: 3px 10px; }
+
+footer.site { color: var(--text-muted); font-size: 0.8rem; text-align: center; margin-top: 34px; }
+footer.site a { color: var(--text-secondary); }
+.linkline a { color: var(--accent); font-weight: 600; text-decoration: none; font-size: 0.9rem; }
+.linkline a:hover { text-decoration: underline; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.copied-note { font-size: 0.8rem; color: var(--good-text); }
+
+/* methodology */
+.prose p { color: var(--text-secondary); font-size: 0.93rem; margin-bottom: 10px; }
+.prose strong { color: var(--text-primary); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site">
+    <div class="brand"><span class="flag">💰</span><h1>PayCheck SG</h1></div>
+    <button id="theme-toggle" aria-label="Toggle dark mode">◐ Theme</button>
+  </header>
+  <p class="tagline">Know your worth. Check if you're being lowballed, and compare offers on what they're <em>really</em> worth — all in your browser, nothing uploaded.</p>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true"  data-tab="check">Check my offer</button>
+    <button role="tab" aria-selected="false" data-tab="compare">Compare offers</button>
+    <button role="tab" aria-selected="false" data-tab="data">Browse benchmarks</button>
+  </nav>
+
+  <!-- ============ TAB: CHECK ============ -->
+  <section id="tab-check">
+    <div class="card">
+      <h2>Am I being lowballed?</h2>
+      <p class="sub">Enter the role and the monthly gross salary you were offered. We'll place it on the Singapore market range for that role.</p>
+      <div class="grid-3">
+        <div class="field combo">
+          <label for="role-input">Job title</label>
+          <input type="text" id="role-input" placeholder="e.g. Software Engineer" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="role-listbox">
+          <ul class="combo-list hidden" id="role-listbox" role="listbox"></ul>
+        </div>
+        <div class="field">
+          <label for="exp-select">Experience</label>
+          <select id="exp-select">
+            <option value="entry">Entry (0–2 yrs)</option>
+            <option value="mid" selected>Mid (3–7 yrs)</option>
+            <option value="senior">Senior (8+ yrs)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="salary-input">Offer (S$/month)</label>
+          <input type="number" id="salary-input" min="0" step="50" placeholder="e.g. 5000" inputmode="numeric">
+          <p class="hint">Gross monthly base, before CPF</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="check-btn">Check my offer</button>
+        <button class="btn btn-ghost btn-small" id="share-btn" hidden>🔗 Copy link to result</button>
+        <span class="copied-note hidden" id="copied-note">Link copied!</span>
+      </div>
+    </div>
+
+    <div id="check-results" class="hidden">
+      <div class="card">
+        <div class="verdict">
+          <div class="badge" id="verdict-badge">·</div>
+          <div>
+            <h3 id="verdict-title"></h3>
+            <p class="explain" id="verdict-explain"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="range-title"></h2>
+        <p class="sub" id="range-sub"></p>
+        <div class="chart-wrap" id="range-chart"></div>
+      </div>
+
+      <div class="card">
+        <h2>What you'd actually take home</h2>
+        <p class="sub" id="takehome-sub"></p>
+        <div class="tiles" id="takehome-tiles"></div>
+      </div>
+
+      <div class="card" id="tips-card">
+        <h2>Negotiation playbook</h2>
+        <p class="sub">Tailored to where your offer sits.</p>
+        <ul class="tips" id="tips-list"></ul>
+        <p class="linkline" style="margin-top:14px" id="mcf-link"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TAB: COMPARE ============ -->
+  <section id="tab-compare" class="hidden">
+    <div class="card">
+      <h2>Compare up to 4 offers on true value</h2>
+      <p class="sub">Base pay is only part of the story. Add bonus, leave, remote days and commute — we'll compute total compensation, estimated take-home, and what each offer pays per hour of your life.</p>
+      <div id="offers-container"></div>
+      <div class="actions">
+        <button class="btn btn-ghost btn-small" id="add-offer-btn">＋ Add offer</button>
+        <button class="btn btn-primary" id="compare-btn">Compare offers</button>
+      </div>
+    </div>
+
+    <div id="compare-results" class="hidden">
+      <div class="card">
+        <h2>Annual total compensation</h2>
+        <p class="sub">Base + variable + employer CPF (what the job actually costs your employer).</p>
+        <div class="chart-wrap" id="compare-chart"></div>
+        <div class="legend" id="compare-legend"></div>
+      </div>
+      <div class="card">
+        <h2>Side by side</h2>
+        <p class="sub" id="compare-verdict"></p>
+        <div class="tbl-wrap">
+          <table class="data" id="compare-table"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TAB: DATA ============ -->
+  <section id="tab-data" class="hidden">
+    <div class="card">
+      <h2>Salary benchmarks — Singapore, 2025</h2>
+      <p class="sub">Monthly gross salary percentiles across experience levels. Type to filter.</p>
+      <div class="field"><input type="text" id="data-filter" placeholder="Filter roles… e.g. nurse, engineer, marketing"></div>
+      <div class="tbl-wrap">
+        <table class="data" id="data-table">
+          <thead><tr>
+            <th>Role</th><th>Category</th>
+            <th class="num">P10</th><th class="num">P25</th><th class="num">Median</th><th class="num">P75</th><th class="num">P90</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card prose">
+      <h2>How this works</h2>
+      <p style="margin-top:10px"><strong>Where the numbers come from.</strong> Benchmarks are compiled from publicly available Singapore salary data — the Ministry of Manpower's Occupational Wage tables, university Graduate Employment Survey results, and advertised ranges on major Singapore job portals — normalised to monthly gross salary and updated mid-2025. They are estimates for orientation, not statutory figures.</p>
+      <p><strong>Experience adjustment.</strong> Percentiles describe the whole market for a role. Choosing Entry or Senior shifts the band (×0.78 / ×1.30 respectively) to approximate the range for that career stage.</p>
+      <p><strong>Take-home estimates.</strong> CPF uses 2026 rates for employees aged 55 and below (20% employee / 17% employer) with the S$8,000 ordinary-wage ceiling and S$102,000 annual ceiling. Income tax uses resident progressive rates with CPF and earned-income relief. Real outcomes vary with age, residency status and personal reliefs.</p>
+      <p><strong>Effective hourly rate.</strong> Annual take-home divided by hours actually given to the job: 8-hour workdays (net of your leave and 11 public holidays) plus round-trip commute on office days. It's the fairest way to compare a 5-days-in-office offer against a hybrid one.</p>
+      <p><strong>Privacy.</strong> Everything runs locally in your browser. No account, no tracking, no data sent anywhere.</p>
+      <p><strong>Inspired by</strong> Luqman Naqib's <a href="https://sglowball.vercel.app/" style="color:var(--accent)">Lowball</a>, which indexed 200,000+ MyCareersFuture postings to bring salary transparency to Singapore job seekers.</p>
+    </div>
+  </section>
+
+  <footer class="site">
+    <p>PayCheck SG · benchmarks are estimates, updated mid-2025 · runs 100% in your browser ·
+      <a href="https://stats.mom.gov.sg/Pages/OccupationalWages2024.aspx">MOM wage data</a> ·
+      <a href="https://www.mycareersfuture.gov.sg/">MyCareersFuture</a></p>
+  </footer>
+</div>
+
+<div id="tooltip" role="tooltip"></div>
+
+<script>
+"use strict";
+
+/* ================= DATA ================= */
+/* [title, category, [p10,p25,p50,p75,p90] monthly gross S$, aliases[]] */
+const ROLES = [
+  ["Software Engineer","Tech",[4200,5200,6500,8500,11000],["swe","software developer","programmer","backend developer","backend engineer","frontend developer","frontend engineer","full stack developer","full stack engineer","web developer"]],
+  ["Senior Software Engineer","Tech",[7000,8500,10200,12500,15500],["senior developer","staff engineer","lead engineer","tech lead"]],
+  ["Data Scientist","Tech",[4500,5600,7000,9000,11800],[]],
+  ["Data Analyst","Tech",[3400,4200,5000,6400,8200],["analytics"]],
+  ["Data Engineer","Tech",[4800,6000,7400,9400,12000],["etl developer"]],
+  ["Machine Learning Engineer","Tech",[5200,6600,8200,10800,14000],["ml engineer","ai engineer","artificial intelligence engineer"]],
+  ["DevOps Engineer","Tech",[5000,6200,7600,9600,12200],["site reliability engineer","sre","platform engineer","infrastructure engineer"]],
+  ["Cloud Engineer","Tech",[4800,6000,7400,9400,12000],["aws engineer","azure engineer"]],
+  ["Solutions Architect","Tech",[6500,8000,10000,12500,16000],["cloud architect","enterprise architect","software architect"]],
+  ["Cybersecurity Analyst","Tech",[4200,5000,6200,8000,10500],["security analyst","security engineer","infosec","soc analyst"]],
+  ["Penetration Tester","Tech",[4800,6000,7500,9500,12000],["pentester","ethical hacker","red team"]],
+  ["IT Support Engineer","Tech",[2800,3300,4000,5000,6300],["helpdesk","desktop support","it technician","technical support"]],
+  ["Systems Analyst","Tech",[4000,4800,5800,7200,9200],["business systems analyst"]],
+  ["Network Engineer","Tech",[3800,4600,5600,7000,9000],["network administrator"]],
+  ["QA Engineer","Tech",[3600,4400,5300,6600,8400],["test engineer","software tester","quality assurance","qa analyst"]],
+  ["Mobile Developer","Tech",[4600,5600,6900,8800,11200],["ios developer","android developer","app developer"]],
+  ["Product Manager","Tech",[5500,7000,8800,11200,14500],["pm","product owner"]],
+  ["UX Designer","Tech",[3800,4600,5600,7200,9200],["ui designer","ui/ux designer","product designer","interaction designer"]],
+  ["Game Developer","Tech",[3800,4600,5800,7500,9800],["game programmer"]],
+  ["Technical Writer","Tech",[3500,4300,5200,6500,8200],["documentation"]],
+  ["Scrum Master","Tech",[5500,6800,8200,10200,12800],["agile coach"]],
+  ["IT Project Manager","Tech",[5200,6500,8000,10000,12800],["technical project manager","delivery manager"]],
+
+  ["Accountant","Finance",[3400,4100,5000,6400,8400],["accounts executive","accounting"]],
+  ["Audit Associate","Finance",[3300,3900,4700,6000,8000],["auditor","external audit","internal audit"]],
+  ["Finance Manager","Finance",[6000,7200,8800,11000,14000],["financial controller"]],
+  ["Financial Analyst","Finance",[4000,4900,6000,7800,10200],["fp&a analyst","fp&a"]],
+  ["Investment Banking Analyst","Finance",[6800,8200,10000,13000,17500],["ib analyst","investment banker"]],
+  ["Compliance Officer","Finance",[4400,5400,6800,8800,11800],["aml analyst","kyc analyst","regulatory compliance"]],
+  ["Risk Analyst","Finance",[4200,5200,6400,8200,10800],["risk manager","credit risk"]],
+  ["Relationship Manager","Finance",[4000,5000,6400,8400,11200],["private banker","wealth manager"]],
+  ["Treasury Analyst","Finance",[4500,5500,6800,8800,11200],[]],
+  ["Tax Associate","Finance",[3500,4200,5100,6600,8600],["tax consultant"]],
+  ["Insurance Underwriter","Finance",[3800,4600,5700,7300,9500],["underwriting"]],
+  ["Actuarial Analyst","Finance",[4500,5500,7000,9200,12500],["actuary"]],
+  ["Fund Accountant","Finance",[3800,4500,5400,6800,8800],["fund administration"]],
+  ["Bank Officer","Finance",[2500,2900,3400,4100,5000],["bank teller","branch officer"]],
+
+  ["Management Consultant","Professional",[5800,7200,9200,12200,16500],["strategy consultant","consultant"]],
+  ["Business Analyst","Professional",[4200,5000,6100,7700,9800],["ba"]],
+  ["Lawyer","Professional",[5800,7200,9200,12500,17000],["legal counsel","legal associate","associate lawyer"]],
+  ["Paralegal","Professional",[3000,3500,4200,5300,6800],["legal executive","legal secretary"]],
+  ["HR Executive","Professional",[2900,3400,4100,5100,6400],["human resources","hr generalist","hr assistant"]],
+  ["HR Business Partner","Professional",[5000,6200,7600,9600,12200],["hrbp","hr manager"]],
+  ["Recruiter","Professional",[3400,4100,5000,6400,8400],["talent acquisition","recruitment consultant","headhunter"]],
+  ["Corporate Secretary","Professional",[3600,4400,5400,7000,9200],["company secretary"]],
+
+  ["Marketing Executive","Marketing & Sales",[2900,3400,4100,5000,6300],["marketing associate","brand executive"]],
+  ["Digital Marketing Specialist","Marketing & Sales",[3300,4000,4800,6000,7800],["seo specialist","performance marketing","sem"]],
+  ["Marketing Manager","Marketing & Sales",[5200,6400,7800,9800,12500],["brand manager"]],
+  ["Social Media Manager","Marketing & Sales",[3300,4000,4800,6100,7800],["community manager"]],
+  ["Content Writer","Marketing & Sales",[2900,3500,4200,5200,6700],["copywriter","content creator","content strategist"]],
+  ["Communications Executive","Marketing & Sales",[3200,3800,4600,5800,7400],["pr executive","public relations","corporate communications"]],
+  ["Sales Executive","Marketing & Sales",[2800,3400,4200,5500,7500],["sales associate","sales rep","account executive"]],
+  ["Sales Manager","Marketing & Sales",[5000,6200,7800,10000,13000],["regional sales manager"]],
+  ["Business Development Manager","Marketing & Sales",[4500,5600,7000,9000,11800],["bd manager","partnerships manager","bizdev"]],
+  ["Account Manager","Marketing & Sales",[4000,4900,6000,7700,10000],["client services","key account manager"]],
+  ["Retail Associate","Marketing & Sales",[1900,2200,2600,3100,3800],["retail assistant","shop assistant","sales assistant"]],
+
+  ["Registered Nurse","Healthcare",[3000,3600,4300,5300,6600],["staff nurse","nurse"]],
+  ["Enrolled Nurse","Healthcare",[2300,2700,3100,3700,4400],[]],
+  ["Pharmacist","Healthcare",[4300,5000,5900,7100,8800],[]],
+  ["Physiotherapist","Healthcare",[3400,4000,4700,5700,7000],["physio","occupational therapist"]],
+  ["Medical Technologist","Healthcare",[2900,3400,4000,4900,6100],["lab technologist","medical laboratory"]],
+  ["Doctor","Healthcare",[5800,7000,8500,10800,14000],["medical officer","physician","general practitioner","gp"]],
+  ["Dentist","Healthcare",[6000,7500,9500,12500,16500],["dental surgeon"]],
+  ["Research Scientist","Healthcare",[4200,5200,6500,8500,11000],["scientist","r&d scientist"]],
+  ["Lab Technician","Healthcare",[2400,2800,3300,4000,5000],["laboratory assistant"]],
+  ["Clinical Research Associate","Healthcare",[3800,4600,5600,7100,9200],["cra","clinical trials"]],
+
+  ["Mechanical Engineer","Engineering",[3600,4300,5100,6400,8200],[]],
+  ["Electrical Engineer","Engineering",[3600,4300,5200,6600,8400],["electronics engineer"]],
+  ["Civil Engineer","Engineering",[3500,4200,5000,6300,8000],["structural engineer"]],
+  ["Chemical Engineer","Engineering",[3800,4600,5600,7200,9200],["process engineer"]],
+  ["Quantity Surveyor","Engineering",[3400,4100,5000,6400,8200],["qs"]],
+  ["Project Engineer","Engineering",[3400,4000,4800,6000,7600],["site engineer"]],
+  ["Facilities Manager","Engineering",[4200,5000,6000,7600,9800],["facilities executive","building manager"]],
+  ["Safety Officer","Engineering",[3400,4000,4800,6000,7600],["wsh officer","hse officer","ehs"]],
+  ["Architect","Engineering",[4000,4800,5800,7400,9600],["architectural designer"]],
+  ["Aerospace Engineer","Engineering",[4000,4800,5800,7400,9500],["avionics"]],
+  ["Marine Engineer","Engineering",[4000,4900,6000,7700,10000],["naval architect","offshore engineer"]],
+
+  ["Teacher","Education & Public",[3600,4300,5100,6300,7800],["school teacher","moe teacher","educator"]],
+  ["Preschool Teacher","Education & Public",[2500,2900,3400,4100,5000],["early childhood educator","kindergarten teacher"]],
+  ["Lecturer","Education & Public",[5000,6200,7800,10000,13000],["adjunct lecturer","polytechnic lecturer"]],
+  ["Research Assistant","Education & Public",[3000,3500,4100,4900,6000],["research associate"]],
+
+  ["Admin Assistant","Operations",[2300,2700,3200,3900,4800],["administrative assistant","office administrator","clerk","admin executive"]],
+  ["Executive Assistant","Operations",[3400,4200,5200,6600,8600],["personal assistant","ea","pa"]],
+  ["Customer Service Officer","Operations",[2500,2900,3400,4200,5200],["customer support","call centre","customer experience"]],
+  ["Operations Executive","Operations",[2900,3500,4200,5200,6600],["ops executive"]],
+  ["Operations Manager","Operations",[4800,5800,7200,9200,12000],["ops manager"]],
+  ["Logistics Coordinator","Operations",[2800,3300,3900,4800,6000],["logistics executive","shipping coordinator"]],
+  ["Supply Chain Analyst","Operations",[3600,4300,5200,6500,8300],["supply chain executive"]],
+  ["Supply Chain Manager","Operations",[5200,6400,7800,9800,12500],["logistics manager"]],
+  ["Procurement Executive","Operations",[3300,4000,4800,6000,7700],["buyer","purchasing executive","sourcing"]],
+  ["Warehouse Supervisor","Operations",[2800,3300,3900,4700,5800],["warehouse assistant","storekeeper"]],
+  ["Delivery Driver","Operations",[2200,2600,3100,3700,4500],["driver","van driver"]],
+  ["Chef","Hospitality",[2400,2900,3500,4400,5600],["cook","sous chef","commis"]],
+  ["Hotel Front Office","Hospitality",[2200,2600,3000,3600,4400],["front desk","guest services","concierge","receptionist"]],
+  ["F&B Service Crew","Hospitality",[1900,2200,2500,2900,3500],["waiter","waitress","server","service crew"]],
+  ["Barista","Hospitality",[1900,2200,2500,2900,3400],[]],
+  ["Cabin Crew","Hospitality",[3200,4000,5000,6200,7800],["flight attendant","air stewardess","air steward"]],
+  ["Pilot","Hospitality",[8000,10000,13000,17000,22000],["first officer","captain"]],
+  ["Security Officer","Operations",[2400,2800,3300,3900,4700],["security guard"]],
+  ["Cleaner","Operations",[1500,1700,2000,2400,2900],["housekeeping","janitor"]],
+];
+
+const EXP_FACTOR = { entry: 0.78, mid: 1.0, senior: 1.30 };
+const EXP_LABEL  = { entry: "entry level (0–2 yrs)", mid: "mid level (3–7 yrs)", senior: "senior level (8+ yrs)" };
+
+/* ================= HELPERS ================= */
+const $  = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const fmt$  = n => "S$" + Math.round(n).toLocaleString("en-SG");
+const fmtK  = n => n >= 10000 ? "S$" + (n/1000).toFixed(0) + "k" : "S$" + (n/1000).toFixed(1).replace(/\.0$/,"") + "k";
+const esc   = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function adjusted(p, exp) { const f = EXP_FACTOR[exp]; return p.map(v => Math.round(v * f / 50) * 50); }
+
+/* percentile of a salary within [p10,p25,p50,p75,p90], piecewise linear */
+function percentileOf(s, p) {
+  const pts = [[10,p[0]],[25,p[1]],[50,p[2]],[75,p[3]],[90,p[4]]];
+  if (s <= p[0]) {
+    const slope = 15 / (p[1] - p[0]);            // pct per $ near the bottom
+    return Math.max(1, Math.round(10 - (p[0] - s) * slope));
+  }
+  if (s >= p[4]) {
+    const slope = 15 / (p[4] - p[3]);
+    return Math.min(99, Math.round(90 + (s - p[4]) * slope));
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [q1,v1] = pts[i], [q2,v2] = pts[i+1];
+    if (s >= v1 && s <= v2) return Math.round(q1 + (s - v1) / (v2 - v1) * (q2 - q1));
+  }
+  return 50;
+}
+
+/* ---- CPF (2026, age <=55) & resident income tax ---- */
+const CPF = { emp: 0.20, er: 0.17, owCeil: 8000, annCeil: 102000 };
+function cpfBreakdown(baseMonthly, annualExtra) {
+  const ow = Math.min(baseMonthly, CPF.owCeil);
+  const awSubject = Math.max(0, Math.min(annualExtra, CPF.annCeil - ow * 12));
+  return {
+    empMonthly: CPF.emp * ow,
+    erMonthly:  CPF.er  * ow,
+    empAnnual:  CPF.emp * (ow * 12 + awSubject),
+    erAnnual:   CPF.er  * (ow * 12 + awSubject),
+  };
+}
+const TAX_BRACKETS = [ // [upper bound of chargeable income, rate]
+  [20000,0],[30000,.02],[40000,.035],[80000,.07],[120000,.115],[160000,.15],
+  [200000,.18],[240000,.19],[280000,.195],[320000,.20],[500000,.22],[1000000,.23],[Infinity,.24]
+];
+function incomeTax(chargeable) {
+  let tax = 0, prev = 0;
+  for (const [cap, rate] of TAX_BRACKETS) {
+    if (chargeable <= prev) break;
+    tax += (Math.min(chargeable, cap) - prev) * rate;
+    prev = cap;
+  }
+  return Math.max(0, tax);
+}
+function takeHome(baseMonthly, annualExtra) {
+  const annualGross = baseMonthly * 12 + annualExtra;
+  const cpf = cpfBreakdown(baseMonthly, annualExtra);
+  const chargeable = Math.max(0, annualGross - cpf.empAnnual - 1000); // CPF relief + earned income relief
+  const tax = incomeTax(chargeable);
+  return { annualGross, cpf, tax,
+    netAnnual: annualGross - cpf.empAnnual - tax,
+    netMonthly: (annualGross - cpf.empAnnual - tax) / 12 };
+}
+
+/* ================= ROLE SEARCH / COMBOBOX ================= */
+function searchRoles(q) {
+  q = q.trim().toLowerCase();
+  if (!q) return [];
+  const scored = [];
+  for (const r of ROLES) {
+    const title = r[0].toLowerCase();
+    let score = 0;
+    if (title === q) score = 100;
+    else if (title.startsWith(q)) score = 80;
+    else if (title.includes(q)) score = 60;
+    else {
+      for (const a of r[3]) {
+        if (a === q) { score = Math.max(score, 90); }
+        else if (a.startsWith(q)) score = Math.max(score, 55);
+        else if (a.includes(q)) score = Math.max(score, 40);
+      }
+      if (!score) { // token overlap
+        const qTokens = q.split(/\s+/);
+        const hits = qTokens.filter(t => t.length > 2 && title.includes(t)).length;
+        if (hits) score = 20 + hits * 10;
+      }
+    }
+    if (score) scored.push([score, r]);
+  }
+  return scored.sort((a,b) => b[0] - a[0]).slice(0, 8).map(x => x[1]);
+}
+
+function makeCombobox(input, listbox, onPick) {
+  let items = [], active = -1;
+  function close() { listbox.classList.add("hidden"); input.setAttribute("aria-expanded","false"); active = -1; }
+  function render() {
+    if (!items.length) return close();
+    listbox.innerHTML = items.map((r,i) =>
+      `<li role="option" id="${listbox.id}-opt-${i}" ${i===active?'aria-selected="true"':""}>${esc(r[0])}<span class="cat">${esc(r[1])}</span></li>`).join("");
+    listbox.classList.remove("hidden");
+    input.setAttribute("aria-expanded","true");
+    $$("li", listbox).forEach((li,i) => {
+      li.addEventListener("mousedown", e => { e.preventDefault(); pick(i); });
+    });
+  }
+  function pick(i) { input.value = items[i][0]; close(); onPick && onPick(items[i]); }
+  input.addEventListener("input", () => { items = searchRoles(input.value); active = -1; render(); });
+  input.addEventListener("focus", () => { items = searchRoles(input.value); render(); });
+  input.addEventListener("blur", () => setTimeout(close, 120));
+  input.addEventListener("keydown", e => {
+    if (listbox.classList.contains("hidden")) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); active = Math.min(active+1, items.length-1); render(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); active = Math.max(active-1, 0); render(); }
+    else if (e.key === "Enter" && active >= 0) { e.preventDefault(); pick(active); }
+    else if (e.key === "Escape") close();
+  });
+}
+
+function findRole(text) {
+  const q = text.trim().toLowerCase();
+  if (!q) return null;
+  const exact = ROLES.find(r => r[0].toLowerCase() === q || r[3].includes(q));
+  if (exact) return exact;
+  const results = searchRoles(q);
+  return results[0] || null;
+}
+
+/* ================= TOOLTIP ================= */
+const tooltip = $("#tooltip");
+function bindTooltips(root) {
+  $$("[data-tip]", root).forEach(el => {
+    el.addEventListener("mousemove", e => {
+      tooltip.textContent = el.getAttribute("data-tip");
+      tooltip.style.display = "block";
+      const pad = 14, w = tooltip.offsetWidth;
+      let x = e.clientX + pad;
+      if (x + w > window.innerWidth - 8) x = e.clientX - w - pad;
+      tooltip.style.left = x + "px";
+      tooltip.style.top = (e.clientY + pad) + "px";
+    });
+    el.addEventListener("mouseleave", () => tooltip.style.display = "none");
+  });
+}
+
+/* ================= TAB: CHECK ================= */
+makeCombobox($("#role-input"), $("#role-listbox"));
+
+const VERDICTS = [
+  { max: 15, icon: "🚨", color: "--status-critical", title: "You're being lowballed",
+    explain: (pct,gapMed) => `This offer sits at the <span class="pct">${pct}th percentile</span> — ${gapMed} below the market median. Most people in this role earn substantially more.` },
+  { max: 35, icon: "📉", color: "--status-serious", title: "Below market rate",
+    explain: (pct,gapMed) => `This offer sits at the <span class="pct">${pct}th percentile</span>, about ${gapMed} under the median. There's real room to negotiate.` },
+  { max: 45, icon: "⚠️", color: "--status-warning", title: "Slightly below median",
+    explain: (pct,gapMed) => `This offer sits at the <span class="pct">${pct}th percentile</span> — close to, but under, the market median (${gapMed} short). A modest counter is reasonable.` },
+  { max: 70, icon: "✅", color: "--status-good", title: "Fair — around market rate",
+    explain: (pct) => `This offer sits at the <span class="pct">${pct}th percentile</span> — a competitive, market-rate offer for this role and experience level.` },
+  { max: 101, icon: "🏆", color: "--status-good", title: "Above market — strong offer",
+    explain: (pct) => `This offer sits at the <span class="pct">${pct}th percentile</span> — better than most postings for this role. Nicely done.` },
+];
+
+function renderRangeChart(container, p, offer, offerLabel) {
+  const W = 720, H = 150, L = 36, R = 36, barY = 74, barH = 18;
+  const lo = Math.min(p[0], offer) * 0.92, hi = Math.max(p[4], offer) * 1.06;
+  const x = v => L + (v - lo) / (hi - lo) * (W - L - R);
+  const ink = "var(--text-primary)", muted = "var(--text-muted)";
+  const tickLabels = [[p[0],"P10"],[p[2],"Median"],[p[4],"P90"]];
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Salary range chart. P10 ${fmt$(p[0])}, median ${fmt$(p[2])}, P90 ${fmt$(p[4])}. ${offerLabel} ${fmt$(offer)}.">`;
+  svg += `<line x1="${L}" y1="${barY+barH/2}" x2="${W-R}" y2="${barY+barH/2}" stroke="var(--baseline)" stroke-width="1"/>`;
+  // P10–P90 band
+  svg += `<rect x="${x(p[0])}" y="${barY}" width="${x(p[4])-x(p[0])}" height="${barH}" rx="4" fill="var(--band-outer)" data-tip="P10–P90 range: ${fmt$(p[0])} – ${fmt$(p[4])}"/>`;
+  // P25–P75 band (2px surface gap above/below via inset)
+  svg += `<rect x="${x(p[1])}" y="${barY+2}" width="${x(p[3])-x(p[1])}" height="${barH-4}" rx="4" fill="var(--band-inner)" data-tip="Middle 50% of the market (P25–P75): ${fmt$(p[1])} – ${fmt$(p[3])}"/>`;
+  // median tick
+  svg += `<line x1="${x(p[2])}" y1="${barY-6}" x2="${x(p[2])}" y2="${barY+barH+6}" stroke="${ink}" stroke-width="2" data-tip="Market median: ${fmt$(p[2])}"/>`;
+  // percentile labels (sparse: P10, median, P90)
+  for (const [v, name] of tickLabels) {
+    svg += `<text x="${x(v)}" y="${barY+barH+24}" text-anchor="middle" font-size="11" fill="${muted}">${name}</text>`;
+    svg += `<text x="${x(v)}" y="${barY+barH+40}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-secondary)" font-variant-numeric="tabular-nums">${fmtK(v)}</text>`;
+  }
+  // offer marker: dot with 2px surface ring + label above
+  const ox = x(offer);
+  svg += `<line x1="${ox}" y1="${barY-16}" x2="${ox}" y2="${barY+barH/2}" stroke="${ink}" stroke-width="1" opacity="0.5"/>`;
+  svg += `<circle cx="${ox}" cy="${barY+barH/2}" r="8" fill="var(--surface-1)"/>`;
+  svg += `<circle cx="${ox}" cy="${barY+barH/2}" r="6" fill="${ink}" data-tip="${offerLabel}: ${fmt$(offer)}"/>`;
+  const anchor = ox < L+70 ? "start" : ox > W-R-70 ? "end" : "middle";
+  svg += `<text x="${ox}" y="${barY-32}" text-anchor="${anchor}" font-size="12" font-weight="700" fill="${ink}">${offerLabel} · ${fmtK(offer)}</text>`;
+  svg += `</svg>`;
+  container.innerHTML = svg;
+  bindTooltips(container);
+}
+
+function runCheck(fromHash) {
+  const roleText = $("#role-input").value;
+  const exp = $("#exp-select").value;
+  const salary = parseFloat($("#salary-input").value);
+  const role = findRole(roleText);
+  if (!role) { alert("Couldn't match that job title — try picking one from the suggestions."); return; }
+  if (!salary || salary <= 0) { alert("Enter the monthly salary you were offered."); return; }
+  $("#role-input").value = role[0];
+
+  const p = adjusted(role[2], exp);
+  const pct = percentileOf(salary, p);
+  const v = VERDICTS.find(v => pct < v.max);
+  const gapMed = fmt$(Math.abs(p[2] - salary)) + "/mo";
+
+  const badge = $("#verdict-badge");
+  badge.textContent = v.icon;
+  badge.style.background = `color-mix(in srgb, var(${v.color}) 18%, transparent)`;
+  $("#verdict-title").textContent = v.title;
+  $("#verdict-title").style.color = `var(${v.color})`;
+  $("#verdict-explain").innerHTML = v.explain(pct, gapMed);
+
+  $("#range-title").textContent = `${role[0]} — Singapore market range`;
+  $("#range-sub").textContent = `Monthly gross salary, adjusted for ${EXP_LABEL[exp]}. The darker band is the middle 50% of the market.`;
+  renderRangeChart($("#range-chart"), p, salary, "Your offer");
+
+  // take-home tiles
+  const th = takeHome(salary, 0);
+  $("#takehome-sub").textContent = `Estimated for a Singapore resident (age ≤ 55, no bonus, standard reliefs) on ${fmt$(salary)}/month.`;
+  $("#takehome-tiles").innerHTML = `
+    <div class="tile"><div class="t-label">Take-home / month</div><div class="t-value">${fmt$(th.netMonthly)}</div><div class="t-note">after CPF &amp; est. tax</div></div>
+    <div class="tile"><div class="t-label">Your CPF / month</div><div class="t-value">${fmt$(th.cpf.empMonthly)}</div><div class="t-note">20% of wage, capped</div></div>
+    <div class="tile"><div class="t-label">Est. income tax / month</div><div class="t-value">${fmt$(th.tax/12)}</div><div class="t-note">resident rates</div></div>
+    <div class="tile"><div class="t-label">Employer CPF / month</div><div class="t-value">${fmt$(th.cpf.erMonthly)}</div><div class="t-note">on top of salary</div></div>`;
+
+  // negotiation tips
+  const tips = [];
+  if (pct < 45) {
+    tips.push(`Counter with <strong>${fmt$(p[2])}</strong> (the market median) as your anchor — it's a defensible, data-backed number, not a wish.`);
+    tips.push(`If they hold firm on base, negotiate the package: sign-on bonus, extra leave, guaranteed AWS, or an early (6-month) salary review.`);
+    if (pct < 25) tips.push(`A gap this large (${gapMed} under median) is worth naming directly: "Market data puts this role at ${fmtK(p[2])}–${fmtK(p[3])} — can we close that gap?"`);
+    tips.push(`Get competing offers if you can — the single strongest lever. Even one alternative changes the conversation.`);
+  } else if (pct < 70) {
+    tips.push(`You're near market rate. If you counter, aim for <strong>${fmt$(p[3])}</strong> (P75) and justify it with specific skills or domain experience.`);
+    tips.push(`Fair base ≠ done deal — confirm bonus structure, leave days and flexibility before signing. Use the Compare tab to weigh the full package.`);
+  } else {
+    tips.push(`This is a strong offer — above most of the market. Focus diligence on the non-salary side: growth, manager, stability.`);
+    tips.push(`Still worth confirming the variable component in writing (AWS, bonus range), since strong base offers sometimes trade off bonus.`);
+  }
+  tips.push(`Never share your previous salary first — anchor on market data instead.`);
+  $("#tips-list").innerHTML = tips.map(t => `<li>${t}</li>`).join("");
+  $("#mcf-link").innerHTML = `<a href="https://www.mycareersfuture.gov.sg/search?search=${encodeURIComponent(role[0])}&sortBy=relevancy" target="_blank" rel="noopener">Browse live ${esc(role[0])} listings on MyCareersFuture →</a>`;
+
+  $("#check-results").classList.remove("hidden");
+  $("#share-btn").hidden = false;
+  if (!fromHash) {
+    const state = btoa(JSON.stringify({ t: role[0], e: exp, s: salary }));
+    history.replaceState(null, "", "#c=" + state);
+    $("#check-results").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
+$("#check-btn").addEventListener("click", () => runCheck(false));
+$("#salary-input").addEventListener("keydown", e => { if (e.key === "Enter") runCheck(false); });
+$("#share-btn").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    $("#copied-note").classList.remove("hidden");
+    setTimeout(() => $("#copied-note").classList.add("hidden"), 2000);
+  } catch { prompt("Copy this link:", location.href); }
+});
+
+/* ================= TAB: COMPARE ================= */
+const offerColors = ["--series-1","--series-2","--series-3","--status-critical"]; /* dot identity only */
+let offerCount = 0;
+
+function offerCardHTML(i, name) {
+  return `<div class="offer-card" data-offer="${i}">
+    <div class="offer-head">
+      <span class="name"><span class="dot" style="background:var(${offerColors[i % 4]})"></span>Offer ${String.fromCharCode(65+i)}</span>
+      ${i >= 2 ? '<button class="remove-offer" aria-label="Remove offer">✕ remove</button>' : ""}
+    </div>
+    <div class="grid-4">
+      <div class="field" style="grid-column: span 2"><label>Company / label</label><input type="text" class="o-name" placeholder="${name}"></div>
+      <div class="field" style="grid-column: span 2"><label>Job title <span style="font-weight:400">(optional, for market check)</span></label><input type="text" class="o-role" placeholder="e.g. Data Analyst"></div>
+      <div class="field"><label>Base S$/month</label><input type="number" class="o-base" min="0" step="50" placeholder="5000"></div>
+      <div class="field"><label>Bonus (months/yr)</label><input type="number" class="o-bonus" min="0" step="0.5" placeholder="1" value="1"></div>
+      <div class="field"><label>Other S$/year</label><input type="number" class="o-other" min="0" step="100" placeholder="0" value="0"></div>
+      <div class="field"><label>Annual leave (days)</label><input type="number" class="o-leave" min="0" max="60" step="1" value="14"></div>
+      <div class="field"><label>WFH days/week</label><input type="number" class="o-wfh" min="0" max="5" step="1" value="0"></div>
+      <div class="field"><label>Commute (min, one-way)</label><input type="number" class="o-commute" min="0" step="5" value="30"></div>
+    </div>
+  </div>`;
+}
+function addOffer() {
+  if (offerCount >= 4) return;
+  const div = document.createElement("div");
+  div.innerHTML = offerCardHTML(offerCount, offerCount === 0 ? "e.g. Acme Corp" : "e.g. Globex Pte Ltd");
+  const card = div.firstElementChild;
+  $("#offers-container").appendChild(card);
+  const btn = $(".remove-offer", card);
+  if (btn) btn.addEventListener("click", () => { card.remove(); offerCount--; relabelOffers(); });
+  offerCount++;
+  $("#add-offer-btn").style.display = offerCount >= 4 ? "none" : "";
+}
+function relabelOffers() {
+  $$(".offer-card").forEach((card, i) => {
+    card.dataset.offer = i;
+    $(".offer-head .name", card).innerHTML = `<span class="dot" style="background:var(${offerColors[i % 4]})"></span>Offer ${String.fromCharCode(65+i)}`;
+  });
+  $("#add-offer-btn").style.display = offerCount >= 4 ? "none" : "";
+}
+addOffer(); addOffer();
+$("#add-offer-btn").addEventListener("click", addOffer);
+
+function computeOffer(card, i) {
+  const name = $(".o-name", card).value.trim() || "Offer " + String.fromCharCode(65+i);
+  const base = parseFloat($(".o-base", card).value);
+  if (!base || base <= 0) return null;
+  const bonusMonths = parseFloat($(".o-bonus", card).value) || 0;
+  const other = parseFloat($(".o-other", card).value) || 0;
+  const leave = Math.min(60, parseFloat($(".o-leave", card).value) || 0);
+  const wfh = Math.min(5, parseFloat($(".o-wfh", card).value) || 0);
+  const commute = parseFloat($(".o-commute", card).value) || 0;
+  const annualExtra = base * bonusMonths + other;
+  const th = takeHome(base, annualExtra);
+  const workDays = 260 - 11 - leave;                       // 5-day weeks minus public holidays & leave
+  const officeDays = workDays * (5 - wfh) / 5;
+  const hoursYr = workDays * 8 + officeDays * (commute * 2) / 60;
+  const roleText = $(".o-role", card).value;
+  const role = roleText ? findRole(roleText) : null;
+  return {
+    name, base, annualExtra, leave, wfh, commute,
+    annualGross: th.annualGross,
+    erCpf: th.cpf.erAnnual,
+    totalComp: th.annualGross + th.cpf.erAnnual,
+    netMonthly: th.netMonthly,
+    netAnnual: th.netAnnual,
+    hourly: th.netAnnual / hoursYr,
+    pct: role ? percentileOf(base, role[2]) : null,
+    roleName: role ? role[0] : null,
+  };
+}
+
+function renderCompareChart(offers) {
+  const W = 720, rowH = 46, barH = 22, L = 8, R = 90, topPad = 6;
+  const H = topPad + offers.length * rowH + 4;
+  const max = Math.max(...offers.map(o => o.totalComp)) * 1.02;
+  const x = v => (v / max) * (W - L - R);
+  const segColors = ["var(--series-1)","var(--series-2)","var(--series-3)"];
+  const segNames = ["Base salary","Bonus & other cash","Employer CPF"];
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Total compensation comparison bar chart">`;
+  offers.forEach((o, i) => {
+    const y = topPad + i * rowH, labelY = y + 13, barY = y + 19;
+    svg += `<text x="${L}" y="${labelY}" font-size="12" font-weight="600" fill="var(--text-primary)">${esc(o.name)}</text>`;
+    const segs = [o.base * 12, o.annualExtra, o.erCpf];
+    let cx = L;
+    segs.forEach((val, s) => {
+      if (val <= 0) return;
+      const w = Math.max(0, x(val) - 2);          // 2px surface gap between segments
+      const isLast = segs.slice(s+1).every(v => v <= 0);
+      svg += `<rect x="${cx}" y="${barY}" width="${w}" height="${barH}" ${isLast ? 'rx="4"' : ""} fill="${segColors[s]}" data-tip="${esc(o.name)} — ${segNames[s]}: ${fmt$(val)}/yr"/>`;
+      cx += w + 2;
+    });
+    svg += `<text x="${cx + 6}" y="${barY + barH/2 + 4}" font-size="12" font-weight="700" fill="var(--text-primary)" font-variant-numeric="tabular-nums">${fmtK(o.totalComp)}/yr</text>`;
+  });
+  svg += `</svg>`;
+  $("#compare-chart").innerHTML = svg;
+  $("#compare-legend").innerHTML = segNames.map((n, i) =>
+    `<span class="key"><span class="swatch" style="background:${segColors[i]}"></span>${n}</span>`).join("");
+  bindTooltips($("#compare-chart"));
+}
+
+function runCompare() {
+  const offers = $$(".offer-card").map(computeOffer).filter(Boolean);
+  if (offers.length < 2) { alert("Fill in the base salary for at least two offers."); return; }
+  renderCompareChart(offers);
+
+  const bestComp = offers.reduce((a,b) => b.totalComp > a.totalComp ? b : a);
+  const bestHourly = offers.reduce((a,b) => b.hourly > a.hourly ? b : a);
+  $("#compare-verdict").innerHTML = bestComp === bestHourly
+    ? `<strong>${esc(bestComp.name)}</strong> wins on both total compensation and effective hourly rate.`
+    : `<strong>${esc(bestComp.name)}</strong> pays the most in total, but <strong>${esc(bestHourly.name)}</strong> pays best per hour of your life once leave, remote days and commute are counted.`;
+
+  const rows = [
+    ["Base / month", o => fmt$(o.base)],
+    ["Bonus & other / year", o => fmt$(o.annualExtra)],
+    ["Gross / year", o => fmt$(o.annualGross)],
+    ["+ Employer CPF / year", o => fmt$(o.erCpf)],
+    ["Total comp / year", o => `<strong>${fmt$(o.totalComp)}</strong>`],
+    ["Est. take-home / month", o => fmt$(o.netMonthly)],
+    ["Annual leave", o => o.leave + " days"],
+    ["WFH", o => o.wfh + " day" + (o.wfh === 1 ? "" : "s") + "/wk"],
+    ["Commute (one-way)", o => o.commute + " min"],
+    ["Effective hourly rate", o => `<strong>${"S$" + o.hourly.toFixed(2)}</strong>/h`],
+    ["Market position (base)", o => o.pct === null ? '<span style="color:var(--text-muted)">—</span>'
+        : `${o.pct}th pct · ${esc(o.roleName)}`],
+  ];
+  let html = `<thead><tr><th></th>${offers.map((o,i) =>
+    `<th><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(${offerColors[i % 4]});margin-right:6px"></span>${esc(o.name)}</th>`).join("")}</tr></thead><tbody>`;
+  for (const [label, fn] of rows) {
+    html += `<tr><td style="color:var(--text-secondary)">${label}</td>${offers.map(o => `<td>${fn(o)}</td>`).join("")}</tr>`;
+  }
+  html += "</tbody>";
+  $("#compare-table").innerHTML = html;
+  $("#compare-results").classList.remove("hidden");
+  $("#compare-results").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+$("#compare-btn").addEventListener("click", runCompare);
+
+/* ================= TAB: DATA ================= */
+function renderDataTable(filter) {
+  const q = (filter || "").trim().toLowerCase();
+  const rows = ROLES
+    .filter(r => !q || r[0].toLowerCase().includes(q) || r[1].toLowerCase().includes(q) || r[3].some(a => a.includes(q)))
+    .sort((a,b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]))
+    .map(r => `<tr><td>${esc(r[0])}</td><td style="color:var(--text-secondary)">${esc(r[1])}</td>` +
+      r[2].map(v => `<td class="num">${v.toLocaleString()}</td>`).join("") + "</tr>")
+    .join("");
+  $("#data-table tbody").innerHTML = rows || `<tr><td colspan="7" style="color:var(--text-muted)">No roles match that filter.</td></tr>`;
+}
+renderDataTable("");
+$("#data-filter").addEventListener("input", e => renderDataTable(e.target.value));
+
+/* ================= TABS / THEME / DEEP LINK ================= */
+$$("nav.tabs button").forEach(btn => btn.addEventListener("click", () => {
+  $$("nav.tabs button").forEach(b => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
+  ["check","compare","data"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== btn.dataset.tab));
+}));
+
+const themeBtn = $("#theme-toggle");
+function applyTheme(t) {
+  if (t) document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+}
+let savedTheme = localStorage.getItem("paycheck-theme") || "";
+applyTheme(savedTheme);
+themeBtn.addEventListener("click", () => {
+  const isDark = savedTheme === "dark" || (!savedTheme && matchMedia("(prefers-color-scheme: dark)").matches);
+  savedTheme = isDark ? "light" : "dark";
+  localStorage.setItem("paycheck-theme", savedTheme);
+  applyTheme(savedTheme);
+});
+
+if (location.hash.startsWith("#c=")) {
+  try {
+    const s = JSON.parse(atob(location.hash.slice(3)));
+    $("#role-input").value = s.t || "";
+    $("#exp-select").value = s.e || "mid";
+    $("#salary-input").value = s.s || "";
+    if (s.t && s.s) runCheck(true);
+  } catch { /* malformed share link — ignore */ }
+}
+</script>
+</body>
+</html>
