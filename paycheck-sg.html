@@ -366,14 +366,15 @@ footer.site a { color: var(--text-secondary); }
   <!-- ============ TAB: DATA ============ -->
   <section id="tab-data" class="hidden">
     <div class="card">
-      <h2>Salary benchmarks — Singapore, 2025</h2>
-      <p class="sub">Monthly gross salary percentiles across experience levels. Type to filter.</p>
+      <h2>Salary benchmarks — Singapore</h2>
+      <p class="sub" id="data-sub"></p>
       <div class="field"><input type="text" id="data-filter" placeholder="Filter roles… e.g. nurse, engineer, marketing"></div>
       <div class="tbl-wrap">
         <table class="data" id="data-table">
           <thead><tr>
             <th>Role</th><th>Category</th>
             <th class="num">P10</th><th class="num">P25</th><th class="num">Median</th><th class="num">P75</th><th class="num">P90</th>
+            <th class="num">Postings</th>
           </tr></thead>
           <tbody></tbody>
         </table>
@@ -391,7 +392,7 @@ footer.site a { color: var(--text-secondary); }
   </section>
 
   <footer class="site">
-    <p>PayCheck SG · benchmarks are estimates, updated mid-2025 · runs 100% in your browser ·
+    <p>PayCheck SG · <span id="footer-note"></span> · runs 100% in your browser ·
       <a href="https://stats.mom.gov.sg/Pages/OccupationalWages2024.aspx">MOM wage data</a> ·
       <a href="https://www.mycareersfuture.gov.sg/">MyCareersFuture</a></p>
   </footer>
@@ -403,7 +404,10 @@ footer.site a { color: var(--text-secondary); }
 "use strict";
 
 /* ================= DATA ================= */
-/* [title, category, [p10,p25,p50,p75,p90] monthly gross S$, aliases[]] */
+/* [title, category, [p10,p25,p50,p75,p90] monthly gross S$, aliases[], postings?] */
+/* Regenerate from live MyCareersFuture postings: node scripts/scrape-mcf.js --apply */
+/* DATA:BEGIN */
+const DATA_META = { source: "curated estimates from public data (MOM wage tables, GES, portal ranges)", updated: "mid-2025", postings: null };
 const ROLES = [
   ["Software Engineer","Tech",[4200,5200,6500,8500,11000],["swe","software developer","programmer","backend developer","backend engineer","frontend developer","frontend engineer","full stack developer","full stack engineer","web developer"]],
   ["Senior Software Engineer","Tech",[7000,8500,10200,12500,15500],["senior developer","staff engineer","lead engineer","tech lead"]],
@@ -512,6 +516,7 @@ const ROLES = [
   ["Security Officer","Operations",[2400,2800,3300,3900,4700],["security guard"]],
   ["Cleaner","Operations",[1500,1700,2000,2400,2900],["housekeeping","janitor"]],
 ];
+/* DATA:END */
 
 const EXP_FACTOR = { entry: 0.78, mid: 1.0, senior: 1.30 };
 const EXP_LABEL  = { entry: "entry level (0–2 yrs)", mid: "mid level (3–7 yrs)", senior: "senior level (8+ yrs)" };
@@ -520,6 +525,7 @@ const EXP_LABEL  = { entry: "entry level (0–2 yrs)", mid: "mid level (3–7 yr
 const $  = (s, el=document) => el.querySelector(s);
 const $$ = (s, el=document) => [...el.querySelectorAll(s)];
 const fmt$  = n => "S$" + Math.round(n).toLocaleString("en-SG");
+const ord   = n => n + ({1:"st",2:"nd",3:"rd"}[n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th");
 const fmtK  = n => n >= 10000 ? "S$" + (n/1000).toFixed(0) + "k" : "S$" + (n/1000).toFixed(1).replace(/\.0$/,"") + "k";
 const esc   = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -690,15 +696,15 @@ makeCombobox($("#role-input"), $("#role-listbox"));
 
 const VERDICTS = [
   { max: 15, icon: "🚨", color: "--status-critical", title: "You're being lowballed",
-    explain: (pct,gapMed) => `This offer sits at the <span class="pct">${pct}th percentile</span> — ${gapMed} below the market median. Most people in this role earn substantially more.` },
+    explain: (pct,gapMed) => `This offer sits at the <span class="pct">${ord(pct)} percentile</span> — ${gapMed} below the market median. Most people in this role earn substantially more.` },
   { max: 35, icon: "📉", color: "--status-serious", title: "Below market rate",
-    explain: (pct,gapMed) => `This offer sits at the <span class="pct">${pct}th percentile</span>, about ${gapMed} under the median. There's real room to negotiate.` },
+    explain: (pct,gapMed) => `This offer sits at the <span class="pct">${ord(pct)} percentile</span>, about ${gapMed} under the median. There's real room to negotiate.` },
   { max: 45, icon: "⚠️", color: "--status-warning", title: "Slightly below median",
-    explain: (pct,gapMed) => `This offer sits at the <span class="pct">${pct}th percentile</span> — close to, but under, the market median (${gapMed} short). A modest counter is reasonable.` },
+    explain: (pct,gapMed) => `This offer sits at the <span class="pct">${ord(pct)} percentile</span> — close to, but under, the market median (${gapMed} short). A modest counter is reasonable.` },
   { max: 70, icon: "✅", color: "--status-good", title: "Fair — around market rate",
-    explain: (pct) => `This offer sits at the <span class="pct">${pct}th percentile</span> — a competitive, market-rate offer for this role and experience level.` },
+    explain: (pct) => `This offer sits at the <span class="pct">${ord(pct)} percentile</span> — a competitive, market-rate offer for this role and experience level.` },
   { max: 101, icon: "🏆", color: "--status-good", title: "Above market — strong offer",
-    explain: (pct) => `This offer sits at the <span class="pct">${pct}th percentile</span> — better than most postings for this role. Nicely done.` },
+    explain: (pct) => `This offer sits at the <span class="pct">${ord(pct)} percentile</span> — better than most postings for this role. Nicely done.` },
 ];
 
 /* smooth density curve estimated from the 5 percentiles (quantile slopes -> catmull-rom) */
@@ -987,7 +993,7 @@ function runCompare() {
     ["Commute (one-way)", o => o.commute + " min"],
     ["Effective hourly rate", o => `<strong>${"S$" + o.hourly.toFixed(2)}</strong>/h`],
     ["Market position (base)", o => o.pct === null ? '<span style="color:var(--text-muted)">—</span>'
-        : `${o.pct}th pct · ${esc(o.roleName)}`],
+        : `${ord(o.pct)} pct · ${esc(o.roleName)}`],
   ];
   let html = `<thead><tr><th></th>${offers.map((o,i) =>
     `<th><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(${offerColors[i % 4]});margin-right:6px"></span>${esc(o.name)}</th>`).join("")}</tr></thead><tbody>`;
@@ -1008,11 +1014,19 @@ function renderDataTable(filter) {
     .filter(r => !q || r[0].toLowerCase().includes(q) || r[1].toLowerCase().includes(q) || r[3].some(a => a.includes(q)))
     .sort((a,b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]))
     .map(r => `<tr><td>${esc(r[0])}</td><td style="color:var(--text-secondary)">${esc(r[1])}</td>` +
-      r[2].map(v => `<td class="num">${v.toLocaleString()}</td>`).join("") + "</tr>")
+      r[2].map(v => `<td class="num">${v.toLocaleString()}</td>`).join("") +
+      `<td class="num" style="color:var(--text-muted)">${r[4] ? r[4].toLocaleString() : "—"}</td></tr>`)
     .join("");
-  $("#data-table tbody").innerHTML = rows || `<tr><td colspan="7" style="color:var(--text-muted)">No roles match that filter.</td></tr>`;
+  $("#data-table tbody").innerHTML = rows || `<tr><td colspan="8" style="color:var(--text-muted)">No roles match that filter.</td></tr>`;
 }
 renderDataTable("");
+const dataSrcNote = DATA_META.postings
+  ? `Percentiles computed from ${DATA_META.postings.toLocaleString()} MyCareersFuture postings · updated ${DATA_META.updated}`
+  : `Source: ${DATA_META.source} · updated ${DATA_META.updated}`;
+$("#data-sub").textContent = `Monthly gross salary percentiles, all experience levels. ${dataSrcNote}. Type to filter.`;
+$("#footer-note").textContent = DATA_META.postings
+  ? `benchmarks from ${DATA_META.postings.toLocaleString()} MyCareersFuture postings, updated ${DATA_META.updated}`
+  : `benchmarks are estimates, updated ${DATA_META.updated}`;
 $("#data-filter").addEventListener("input", e => renderDataTable(e.target.value));
 
 /* ================= TABS / THEME / DEEP LINK ================= */

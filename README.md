@@ -36,8 +36,28 @@ base + bonus + employer CPF (total compensation), estimated take-home, and an
 Singapore roles), filterable, with the methodology spelled out.
 
 Extras: dark mode, mobile responsive, 100% client-side — no account, no tracking,
-nothing leaves your browser. Benchmarks are estimates compiled from public data
+nothing leaves your browser. Benchmarks ship as estimates compiled from public data
 (MOM Occupational Wage tables, Graduate Employment Surveys, job-portal ranges), mid-2025.
+
+### Refreshing the benchmarks with real MyCareersFuture data
+
+`scripts/scrape-mcf.js` (Node 18+, zero dependencies) rebuilds the embedded dataset
+from live postings on MyCareersFuture's public search API. Run it from your own
+machine — not a CI box — and keep the default rate limit:
+
+```bash
+node scripts/scrape-mcf.js                  # scrape all roles, write scripts/mcf-dataset.json
+node scripts/scrape-mcf.js --apply          # ...and write the numbers into paycheck-sg.html
+node scripts/scrape-mcf.js --roles "software engineer,data analyst" --apply   # subset
+node scripts/scrape-mcf.js --pages 5 --delay 600 --min 30                     # tuning
+```
+
+For each role it fetches up to `--pages`×100 postings, keeps the ones whose titles
+actually match the role (aliases included), converts posted ranges to monthly
+midpoints (annual/daily/hourly handled), drops junk values, and computes
+P10/P25/P50/P75/P90. Roles with fewer than `--min` usable postings keep their
+curated numbers. With `--apply`, the app's "Browse benchmarks" tab and footer
+automatically switch to showing the real posting counts and scrape date.
 
 ---
 
