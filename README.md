@@ -17,11 +17,13 @@ npx serve
 Know your worth. A Singapore salary checker and offer-comparison tool, inspired by
 [Lowball](https://sglowball.vercel.app/) (featured in The Straits Times) — and built to go further.
 
-**Check my offer** — type a job title (85+ roles with fuzzy alias matching), pick your
-experience level, enter the monthly offer, and get:
+**Check my offer** — type a job title (85+ roles with fuzzy alias matching) *or paste the
+job description* and let it match the role, pick your experience level, enter the monthly
+offer, and get:
 
 - A verdict — lowballed / below market / fair / above market — with your exact market percentile
-- A P10–P90 market range chart with your offer plotted on it
+- A P10–P90 market range chart with an estimated salary distribution curve and your offer plotted on it
+- Similar-role chips to benchmark against adjacent titles in one click
 - Estimated take-home pay after CPF (2026 rates) and resident income tax
 - A negotiation playbook with concrete, data-backed counter-offer numbers
 - A shareable link to the result, and a deep link to live MyCareersFuture listings

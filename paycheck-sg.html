@@ -141,6 +141,21 @@ nav.tabs button:hover { color: var(--text-primary); }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (max-width: 640px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
 .hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+.field textarea {
+  width: 100%; padding: 10px 12px; font: inherit; color: var(--text-primary);
+  background: var(--page); border: 1px solid var(--baseline); border-radius: 9px; resize: vertical;
+}
+.field textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+#jd-details { margin: 2px 0 14px; }
+#jd-details summary { cursor: pointer; font-size: 0.85rem; color: var(--accent); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+.chips .chips-label { font-size: 0.8rem; color: var(--text-muted); }
+.chip {
+  appearance: none; cursor: pointer; font: inherit; font-size: 0.83rem; font-weight: 600;
+  color: var(--text-primary); background: var(--page); border: 1px solid var(--baseline);
+  border-radius: 999px; padding: 6px 13px;
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); }
 
 .btn {
   appearance: none; border: none; cursor: pointer; font: inherit; font-weight: 600;
@@ -272,6 +287,13 @@ footer.site a { color: var(--text-secondary); }
           <p class="hint">Gross monthly base, before CPF</p>
         </div>
       </div>
+      <details id="jd-details">
+        <summary>Not sure of the exact title? Paste the job description instead</summary>
+        <div class="field" style="margin-top:10px">
+          <textarea id="jd-input" rows="5" placeholder="Paste the job posting or description here — we'll match it to a benchmark role…"></textarea>
+          <div class="chips" id="jd-matches"></div>
+        </div>
+      </details>
       <div class="actions">
         <button class="btn btn-primary" id="check-btn">Check my offer</button>
         <button class="btn btn-ghost btn-small" id="share-btn" hidden>🔗 Copy link to result</button>
@@ -294,6 +316,7 @@ footer.site a { color: var(--text-secondary); }
         <h2 id="range-title"></h2>
         <p class="sub" id="range-sub"></p>
         <div class="chart-wrap" id="range-chart"></div>
+        <div class="chips" id="similar-chips"></div>
       </div>
 
       <div class="card">
@@ -610,6 +633,32 @@ function makeCombobox(input, listbox, onPick) {
   });
 }
 
+/* match a pasted job description to benchmark roles by title/alias/token hits */
+function matchFromJD(text) {
+  const t = " " + text.toLowerCase().replace(/[^a-z0-9&+/ ]/g, " ").replace(/\s+/g, " ") + " ";
+  const scored = [];
+  for (const r of ROLES) {
+    const title = r[0].toLowerCase();
+    let score = 0;
+    if (t.includes(" " + title + " ")) score += 60 + title.length;
+    for (const a of r[3]) if (t.includes(" " + a + " ")) score += 25;
+    if (!score) {
+      const tokens = title.split(" ").filter(w => w.length > 3);
+      const hits = tokens.filter(w => t.includes(" " + w + " ")).length;
+      score = hits && hits === tokens.length ? 30 : hits * 6;
+    }
+    if (score) scored.push([score, r]);
+  }
+  return scored.sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => x[1]);
+}
+
+function similarRoles(role, n = 3) {
+  return ROLES
+    .filter(r => r !== role && r[1] === role[1])
+    .sort((a, b) => Math.abs(a[2][2] - role[2][2]) - Math.abs(b[2][2] - role[2][2]))
+    .slice(0, n);
+}
+
 function findRole(text) {
   const q = text.trim().toLowerCase();
   if (!q) return null;
@@ -652,14 +701,42 @@ const VERDICTS = [
     explain: (pct) => `This offer sits at the <span class="pct">${pct}th percentile</span> — better than most postings for this role. Nicely done.` },
 ];
 
+/* smooth density curve estimated from the 5 percentiles (quantile slopes -> catmull-rom) */
+function densityCurve(p, x, curveBase, curveTop) {
+  const us = [0.02, 0.10, 0.25, 0.50, 0.75, 0.90, 0.98];
+  const qs = [Math.max(0, p[0] - (p[1] - p[0]) * 0.9), p[0], p[1], p[2], p[3], p[4], p[4] + (p[4] - p[3]) * 1.1];
+  const mids = [];
+  for (let i = 0; i < qs.length - 1; i++)
+    mids.push([(qs[i] + qs[i+1]) / 2, (us[i+1] - us[i]) / Math.max(1, qs[i+1] - qs[i])]);
+  const maxD = Math.max(...mids.map(m => m[1]));
+  const pts = [[qs[0], 0], ...mids.map(([mx, d]) => [mx, d / maxD]), [qs[qs.length-1], 0]]
+    .map(([vx, vy]) => [x(vx), curveBase - (curveBase - curveTop) * vy]);
+  const clampY = y => Math.min(curveBase, Math.max(curveTop, y));
+  let d = `M ${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1, i+2)];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, clampY(p1[1] + (p2[1] - p0[1]) / 6)];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, clampY(p2[1] - (p3[1] - p1[1]) / 6)];
+    d += ` C ${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return { stroke: d, fill: d + ` L ${pts[pts.length-1][0].toFixed(1)},${curveBase} L ${pts[0][0].toFixed(1)},${curveBase} Z`, left: qs[0], right: qs[qs.length-1] };
+}
+
 function renderRangeChart(container, p, offer, offerLabel) {
-  const W = 720, H = 150, L = 36, R = 36, barY = 74, barH = 18;
-  const lo = Math.min(p[0], offer) * 0.92, hi = Math.max(p[4], offer) * 1.06;
+  const W = 720, H = 212, L = 36, R = 36, barY = 122, barH = 18;
+  const curveTop = 34, curveBase = 114;
+  const loEst = Math.max(0, p[0] - (p[1] - p[0]) * 0.9), hiEst = p[4] + (p[4] - p[3]) * 1.1;
+  const lo = Math.min(loEst, offer) * 0.97, hi = Math.max(hiEst, offer) * 1.03;
   const x = v => L + (v - lo) / (hi - lo) * (W - L - R);
   const ink = "var(--text-primary)", muted = "var(--text-muted)";
   const tickLabels = [[p[0],"P10"],[p[2],"Median"],[p[4],"P90"]];
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Salary range chart. P10 ${fmt$(p[0])}, median ${fmt$(p[2])}, P90 ${fmt$(p[4])}. ${offerLabel} ${fmt$(offer)}.">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Salary distribution chart. P10 ${fmt$(p[0])}, median ${fmt$(p[2])}, P90 ${fmt$(p[4])}. ${offerLabel} ${fmt$(offer)}.">`;
   svg += `<line x1="${L}" y1="${barY+barH/2}" x2="${W-R}" y2="${barY+barH/2}" stroke="var(--baseline)" stroke-width="1"/>`;
+  // estimated distribution curve (area wash + 2px line)
+  const curve = densityCurve(p, x, curveBase, curveTop);
+  svg += `<path d="${curve.fill}" fill="var(--band-inner)" opacity="0.10"/>`;
+  svg += `<path d="${curve.stroke}" fill="none" stroke="var(--band-inner)" stroke-width="2" stroke-linejoin="round"/>`;
+  svg += `<text x="${W-R}" y="${curveTop-10}" text-anchor="end" font-size="11" fill="${muted}">estimated distribution</text>`;
   // P10–P90 band
   svg += `<rect x="${x(p[0])}" y="${barY}" width="${x(p[4])-x(p[0])}" height="${barH}" rx="4" fill="var(--band-outer)" data-tip="P10–P90 range: ${fmt$(p[0])} – ${fmt$(p[4])}"/>`;
   // P25–P75 band (2px surface gap above/below via inset)
@@ -671,13 +748,13 @@ function renderRangeChart(container, p, offer, offerLabel) {
     svg += `<text x="${x(v)}" y="${barY+barH+24}" text-anchor="middle" font-size="11" fill="${muted}">${name}</text>`;
     svg += `<text x="${x(v)}" y="${barY+barH+40}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-secondary)" font-variant-numeric="tabular-nums">${fmtK(v)}</text>`;
   }
-  // offer marker: dot with 2px surface ring + label above
+  // offer marker: dot with 2px surface ring + guide line through the curve + label on top
   const ox = x(offer);
-  svg += `<line x1="${ox}" y1="${barY-16}" x2="${ox}" y2="${barY+barH/2}" stroke="${ink}" stroke-width="1" opacity="0.5"/>`;
+  svg += `<line x1="${ox}" y1="${curveTop-6}" x2="${ox}" y2="${barY+barH/2}" stroke="${ink}" stroke-width="1" opacity="0.5"/>`;
   svg += `<circle cx="${ox}" cy="${barY+barH/2}" r="8" fill="var(--surface-1)"/>`;
   svg += `<circle cx="${ox}" cy="${barY+barH/2}" r="6" fill="${ink}" data-tip="${offerLabel}: ${fmt$(offer)}"/>`;
   const anchor = ox < L+70 ? "start" : ox > W-R-70 ? "end" : "middle";
-  svg += `<text x="${ox}" y="${barY-32}" text-anchor="${anchor}" font-size="12" font-weight="700" fill="${ink}">${offerLabel} · ${fmtK(offer)}</text>`;
+  svg += `<text x="${ox}" y="${curveTop-14}" text-anchor="${anchor}" font-size="12" font-weight="700" fill="${ink}">${offerLabel} · ${fmtK(offer)}</text>`;
   svg += `</svg>`;
   container.innerHTML = svg;
   bindTooltips(container);
@@ -705,8 +782,18 @@ function runCheck(fromHash) {
   $("#verdict-explain").innerHTML = v.explain(pct, gapMed);
 
   $("#range-title").textContent = `${role[0]} — Singapore market range`;
-  $("#range-sub").textContent = `Monthly gross salary, adjusted for ${EXP_LABEL[exp]}. The darker band is the middle 50% of the market.`;
+  $("#range-sub").textContent = `Monthly gross salary, adjusted for ${EXP_LABEL[exp]}. The darker band is the middle 50% of the market; the curve is the estimated salary distribution.`;
   renderRangeChart($("#range-chart"), p, salary, "Your offer");
+
+  const sims = similarRoles(role);
+  $("#similar-chips").innerHTML = sims.length
+    ? `<span class="chips-label">Compare with:</span>` + sims.map(r =>
+        `<button class="chip" data-role="${esc(r[0])}">${esc(r[0])} · ${fmtK(adjusted(r[2], exp)[2])} median</button>`).join("")
+    : "";
+  $$("#similar-chips .chip").forEach(chip => chip.addEventListener("click", () => {
+    $("#role-input").value = chip.dataset.role;
+    runCheck(false);
+  }));
 
   // take-home tiles
   const th = takeHome(salary, 0);
@@ -743,6 +830,28 @@ function runCheck(fromHash) {
     $("#check-results").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 }
+
+/* JD paste -> live role suggestions */
+let jdTimer = null;
+$("#jd-input").addEventListener("input", () => {
+  clearTimeout(jdTimer);
+  jdTimer = setTimeout(() => {
+    const text = $("#jd-input").value;
+    const box = $("#jd-matches");
+    if (text.trim().length < 15) { box.innerHTML = ""; return; }
+    const matches = matchFromJD(text);
+    box.innerHTML = matches.length
+      ? `<span class="chips-label">Looks like:</span>` + matches.map(r =>
+          `<button class="chip" data-role="${esc(r[0])}">${esc(r[0])}<span style="font-weight:400;color:var(--text-muted)"> · ${esc(r[1])}</span></button>`).join("")
+      : `<span class="chips-label">No benchmark role matched — try naming the title directly.</span>`;
+    $$(".chip", box).forEach(chip => chip.addEventListener("click", () => {
+      $("#role-input").value = chip.dataset.role;
+      $("#jd-details").open = false;
+      if (parseFloat($("#salary-input").value) > 0) runCheck(false);
+      else $("#salary-input").focus();
+    }));
+  }, 250);
+});
 
 $("#check-btn").addEventListener("click", () => runCheck(false));
 $("#salary-input").addEventListener("keydown", e => { if (e.key === "Enter") runCheck(false); });
