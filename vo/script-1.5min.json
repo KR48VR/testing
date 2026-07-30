@@ -1,0 +1,182 @@
+{
+  "_readme": [
+    "VO script for demo-1.5min-.mp4 (91.00s, 3840x2160, 30fps, music-only — no narration yet).",
+    "The video is FIXED and already has burned-in captions, so this script PLACES each voice",
+    "clip at a timestamp rather than sequencing segments. Hence startSec/endSec.",
+    "  caption  = what is already burned onto the screen at that moment (do not change)",
+    "  vo       = what Chris says. Keep it <= budgetWords so it fits the window.",
+    "  budget   = (endSec - startSec) x 2.5 words/sec at Chris's natural pace",
+    "Edit 'vo' only. Then: node build_placed_vo.mjs 1.5min",
+    "Cost ~1 credit per character; total printed on build."
+  ],
+  "source": "/Users/laptop/Movies/CapCut/demo-1.5min-.mp4",
+  "duration": 91.0,
+  "arc": "title -> upload & redact -> reads all 20 pages -> the cockpit -> 64 criteria at a glance -> open one criterion (task / reasoning / evidence) -> the three lenses -> the agent proposes, you decide",
+  "voice": {
+    "name": "Chris",
+    "voice_id": "iP95p4xoKVk53GoZ742B",
+    "model_id": "eleven_multilingual_v2",
+    "stability": 0.4,
+    "similarity_boost": 0.85,
+    "style": 0.15,
+    "speed": 1.06
+  },
+  "segments": [
+    {
+      "id": "01",
+      "name": "title",
+      "startSec": 3.2,
+      "endSec": 7.8,
+      "budgetWords": 12,
+      "caption": "The FM Accreditation Assessor · Built with assessors, for assessors.",
+      "vo": "This is the FM Accreditation Assessor, built with assessors, for assessors."
+    },
+    {
+      "id": "02",
+      "name": "drag_in",
+      "startSec": 9.6,
+      "endSec": 14.5,
+      "budgetWords": 12,
+      "caption": "Drag the write-up in.",
+      "vo": "Start with a single candidate. Enter their name, and the tier they're applying for."
+    },
+    {
+      "id": "03",
+      "name": "redact",
+      "startSec": 17.2,
+      "endSec": 19.3,
+      "budgetWords": 10,
+      "caption": "Personal details redacted automatically.",
+      "vo": ""
+    },
+    {
+      "id": "04",
+      "name": "reads_all",
+      "startSec": 19.6,
+      "endSec": 25.0,
+      "budgetWords": 16,
+      "caption": "It reads all 20 pages.",
+      "vo": "Then the smart assistant reads all twenty pages, checking every sentence against the skills that tier demands."
+    },
+    {
+      "id": "05",
+      "name": "laid_out",
+      "startSec": 26.8,
+      "endSec": 29.0,
+      "budgetWords": 9,
+      "caption": "Everything it read, laid out for you.",
+      "vo": "What comes back is more than a summary."
+    },
+    {
+      "id": "06",
+      "name": "cockpit",
+      "startSec": 30.6,
+      "endSec": 34.0,
+      "budgetWords": 10,
+      "caption": "Write-up on the left. Assessment on the right. No more jumping between tabs.",
+      "vo": "It's all that cross-referencing, now side by side."
+    },
+    {
+      "id": "07",
+      "name": "sixty_four",
+      "startSec": 38.4,
+      "endSec": 44.4,
+      "budgetWords": 15,
+      "caption": "64 criteria. Every one, at a glance. / Before you read a word you know what clears the bar.",
+      "vo": "An overview of nineteen key tasks, forty technical skills, five core skills, and the minimum to clear."
+    },
+    {
+      "id": "08",
+      "name": "colours",
+      "startSec": 44.6,
+      "endSec": 47.0,
+      "budgetWords": 10,
+      "caption": "Each colour says how far the evidence goes.",
+      "vo": "The colour tells you how far each one got."
+    },
+    {
+      "id": "09",
+      "name": "open_one",
+      "startSec": 48.5,
+      "endSec": 50.8,
+      "budgetWords": 10,
+      "caption": "Open any criterion.",
+      "vo": "Open any of the criteria and you get three things."
+    },
+    {
+      "id": "10",
+      "name": "the_task",
+      "startSec": 51.0,
+      "endSec": 53.0,
+      "budgetWords": 10,
+      "caption": "The task — exactly as the framework words it.",
+      "vo": "The task, quoted from the framework."
+    },
+    {
+      "id": "11",
+      "name": "reasoning",
+      "startSec": 54.8,
+      "endSec": 58.4,
+      "budgetWords": 10,
+      "caption": "The agent's reasoning: met or not, and why.",
+      "vo": "The agent's reasoning — including what it looked for and didn't find."
+    },
+    {
+      "id": "12",
+      "name": "evidence",
+      "startSec": 58.6,
+      "endSec": 64.6,
+      "budgetWords": 25,
+      "caption": "Click it… / EVIDENCE · PAGE 2 · CLICK TO LOCATE",
+      "vo": "And the candidate's own sentence, with the page it sits on, so you check the workings of the agent and what it referenced."
+    },
+    {
+      "id": "13",
+      "name": "lens_framework",
+      "startSec": 66.0,
+      "endSec": 72.5,
+      "budgetWords": 11,
+      "caption": "One takes the framework exactly as written.",
+      "vo": "Different assessors have their own tastes. So we have personas, where they can pick a lens that fits their style."
+    },
+    {
+      "id": "14",
+      "name": "lens_hiring",
+      "startSec": 74.5,
+      "endSec": 76.6,
+      "budgetWords": 9,
+      "caption": "Some assess it as an interview: would I hire him on this?",
+      "vo": "One weighs it the way a hiring decision would."
+    },
+    {
+      "id": "15",
+      "name": "lens_probe",
+      "startSec": 76.8,
+      "endSec": 79.4,
+      "budgetWords": 10,
+      "caption": "Others keep asking how, until the answers run out.",
+      "vo": "Another keeps asking how, until the answers run out."
+    },
+    {
+      "id": "16",
+      "name": "three_verdicts",
+      "startSec": 79.9,
+      "endSec": 84.4,
+      "budgetWords": 12,
+      "caption": "Same page, three verdicts. / Toggle to the one that fits how you assess.",
+      "vo": "The evidence never changed. Only the bar did.",
+      "note": "Caption at 79.63s was missed in the first pass — this segment was added for it."
+    },
+    {
+      "id": "17",
+      "name": "you_decide",
+      "startSec": 84.6,
+      "endSec": 90.4,
+      "budgetWords": 14,
+      "caption": "The agent proposes. You decide.",
+      "vo": "Whichever fits how you work, the agent only proposes."
+    }
+  ],
+  "_principle": "Written as ONE continuous narration, then split across the windows — read the 'vo' fields top to bottom and they form a single paragraph. Connectives (So / Then / Because / And / Another) and a set-up->pay-off triad carry the thread across cuts. VO adds context the caption does not state; it never repeats the caption.",
+  "_retimed": "All startSec values set from MEASURED caption onsets (ffmpeg scene detection on the caption band, verified against extracted frames), not estimates. The first pass ran 1.2-5.5s late, worst across the persona block."
+}
