@@ -3,6 +3,7 @@
 Two small, self-contained browser apps.
 
 - [`footprint-survey.html`](footprint-survey.html) — Digital & Physical Footprint survey (no sign-in)
+- [`survey-server.js`](survey-server.js) — run that survey live for a room, on one laptop
 - [`index.html`](index.html) / [`photo-facts.html`](photo-facts.html) — Photo Facts
 
 ---
@@ -34,17 +35,53 @@ from a USB stick, an email attachment or GitHub Pages.
 
 By default every response is stored in the visitor's own browser
 (`localStorage`). That is the right fit for a kiosk, a classroom tablet or one
-person tracking themselves — and it is why no login is needed.
+person tracking themselves — and it is why no login is needed. For a room all
+answering at once, see **Live aggregation for a room** below.
 
 To combine data collected on different devices, use **Download CSV** on each and
 **Import Data** on one. Import accepts the app's own CSV or a JSON export,
 detects the format from the content rather than the file name, and de-duplicates
 by response ID, so importing the same file twice is safe.
 
-### Optional: one shared dataset
+### Live aggregation for a room
 
-If you want everyone's answers pooled live — the closest equivalent to the old
-Firestore collection, still with no login for participants — deploy
+To pool everyone's answers into one dataset that updates on screen as people
+submit, run the survey from a laptop on the same Wi-Fi:
+
+```bash
+node survey-server.js
+```
+
+It prints the address to put on the projector:
+
+```
+  Put this on the projector — everyone opens it:
+
+      http://192.168.1.24:8000
+```
+
+Everyone opens that address on their phone or laptop, fills the form, and every
+open page — including the one on the projector — updates the moment anyone
+submits. Responses arrive over Server-Sent Events, so it is a push, not a
+refresh; typical propagation is well under a second.
+
+[`survey-server.js`](survey-server.js) needs Node and nothing else — no
+`npm install`, no account, no internet connection, no sign-in for participants.
+Responses are appended to `survey-responses.json` beside it, so a restart or a
+closed laptop lid does not lose the room's data.
+
+```bash
+node survey-server.js --port 3000   # if 8000 is taken
+node survey-server.js --fresh       # start a new session, ignoring saved data
+```
+
+Everyone must be on the same network, and some corporate or guest Wi-Fi blocks
+device-to-device traffic — worth a 30-second test with one phone before the
+session starts.
+
+### Optional: a shared dataset over the internet
+
+For participants who are not in the same room, deploy
 [`survey-api-worker.js`](survey-api-worker.js) and open the page with an `api`
 parameter:
 
@@ -52,22 +89,28 @@ parameter:
 footprint-survey.html?api=https://your-endpoint.example.com
 ```
 
-The page then shows a "Shared with everyone using this link" banner naming the
-endpoint, polls for new responses every 15 seconds, and degrades to a visible
-error (never a silent data loss) if the endpoint is unreachable. Only `https`
-endpoints are accepted, apart from `localhost` for development.
+The page shows a banner naming the endpoint, refreshes every few seconds, and
+degrades to a visible error (never a silent data loss) if the endpoint is
+unreachable. Only `https` endpoints are accepted, apart from `localhost` and the
+host that served the page — so a link someone forwards you cannot quietly
+redirect your submissions somewhere else.
 
-The endpoint contract is two calls:
+The endpoint contract is two calls, plus one optional third:
 
 | Call | Returns |
 | --- | --- |
 | `GET  <endpoint>` | `{ "responses": [ ... ] }` (a bare array also works) |
 | `POST <endpoint>` | `{ "response": { ... } }`, body = one response |
+| `GET  <endpoint>/stream` | Server-Sent Events, only if `GET` returned `"stream": true` |
 
-`survey-api-worker.js` is a ~130-line Cloudflare Worker implementing exactly
-that on top of a KV namespace: it validates and clamps every field, replaces
-hostile IDs, is idempotent on retried submits, and has an `ALLOWED_ORIGINS` list
-if you want to lock it to your own page. Deployment steps are in the file header.
+A page subscribes to `/stream` only when the endpoint advertises it, so
+endpoints without one are never asked. `survey-server.js` advertises it;
+`survey-api-worker.js` does not, because KV has no change feed to push from.
+
+`survey-api-worker.js` is a ~130-line Cloudflare Worker on top of a KV
+namespace: it validates and clamps every field, replaces hostile IDs, is
+idempotent on retried submits, and has an `ALLOWED_ORIGINS` list if you want to
+lock it to your own page. Deployment steps are in the file header.
 
 ### Energy formulas
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Play, Plane, MessageSquare, BarChart3, Send, RefreshCcw, Activity, Users, Zap, Brain, Battery, Download, RotateCcw, Upload, Trash2, Smartphone, Cloud, AlertCircle } from 'lucide-react';
+import { Play, Plane, MessageSquare, BarChart3, Send, RefreshCcw, Activity, Users, Zap, Brain, Battery, Download, RotateCcw, Upload, Trash2, Smartphone, Cloud, Radio, AlertCircle } from 'lucide-react';
 
 // --- Storage ---
 //
@@ -16,7 +16,7 @@ const SURVEY_API = null;
 
 const STORAGE_KEY = 'footprint-survey/responses/v1';
 const PARTICIPANT_KEY = 'footprint-survey/participant/v1';
-const POLL_MS = 15000;
+const POLL_MS = 5000;
 
 const uid = () => {
   try {
@@ -97,8 +97,12 @@ const resolveEndpoint = () => {
   if (!raw) return null;
   try {
     const url = new URL(raw, window.location.href);
+    // https anywhere; plain http only when it is the very host that served this
+    // page (a laptop running survey-server.js on the room's Wi-Fi) or a dev
+    // machine. That keeps a pasted ?api= link from redirecting submissions.
+    const sameOrigin = url.origin === window.location.origin;
     const isLocalhost = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLocalhost)) return null;
+    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && (sameOrigin || isLocalhost))) return null;
     return url.href.replace(/\/$/, '');
   } catch (e) { return null; }
 };
@@ -112,12 +116,17 @@ const readLocalResponses = () => {
   } catch (e) { return []; }
 };
 
+const readResponseList = (payload) => {
+  const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.responses) ? payload.responses : []);
+  return list.map(normalise).filter(Boolean);
+};
+
 const fetchRemoteResponses = async (endpoint) => {
   const res = await fetch(endpoint, { headers: { Accept: 'application/json' }, cache: 'no-store' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const payload = await res.json();
-  const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.responses) ? payload.responses : []);
-  return list.map(normalise).filter(Boolean);
+  // "stream": true means the endpoint has a /stream route to subscribe to.
+  return { responses: readResponseList(payload), stream: !!payload?.stream };
 };
 
 // --- Components ---
@@ -268,18 +277,22 @@ const EmptyState = ({ message, onStart }) => (
   </Card>
 );
 
-const StorageNotice = ({ mode, endpoint, error }) => {
-  const Icon = error ? AlertCircle : (mode === 'shared' ? Cloud : Smartphone);
+const StorageNotice = ({ mode, endpoint, error, live }) => {
+  const Icon = error ? AlertCircle : (mode === 'shared' ? (live ? Radio : Cloud) : Smartphone);
   const tone = error
     ? 'bg-red-50 border-red-200 text-red-700'
     : 'bg-white border-slate-200 text-slate-500';
   const heading = error
     ? 'Shared endpoint unreachable'
-    : (mode === 'shared' ? 'Shared with everyone using this link' : (safeStorage.available ? 'Saved in this browser' : 'Saved for this session only'));
+    : (mode === 'shared'
+        ? (live ? 'Live — shared with everyone on this link' : 'Shared with everyone on this link')
+        : (safeStorage.available ? 'Saved in this browser' : 'Saved for this session only'));
   const detail = error
     ? `${error} — responses you submit now are not being saved.`
     : (mode === 'shared'
-        ? 'Responses go to the endpoint below. Still no account and no sign-in.'
+        ? (live
+            ? 'New responses appear here the moment anyone submits. Still no account and no sign-in.'
+            : 'Responses go to the endpoint below and refresh every few seconds. Still no account and no sign-in.')
         : (safeStorage.available
             ? 'Responses stay on this device. Nothing is uploaded and no sign-in is needed. Use Download CSV or Import Data to combine devices.'
             : 'This browser is blocking local storage, so responses last until you close the tab. Download your CSV before leaving.'));
@@ -307,6 +320,7 @@ export default function App() {
   const [view, setView] = useState('form'); // 'form', 'results', 'impact'
   const [responses, setResponses] = useState([]);
   const [syncError, setSyncError] = useState(null);
+  const [live, setLive] = useState(false);
   const [formError, setFormError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [notice, setNotice] = useState(null);
@@ -342,12 +356,58 @@ export default function App() {
       return () => window.removeEventListener('storage', onStorage);
     }
 
+    let source = null;
+    let timer = null;
+    let streamTried = false;
+
+    const startPolling = () => {
+      if (timer || cancelled) return;
+      timer = setInterval(() => { if (!document.hidden) sync(); }, POLL_MS);
+    };
+    const stopPolling = () => {
+      if (!timer) return;
+      clearInterval(timer);
+      timer = null;
+    };
+
+    // Servers with a /stream route push every change over Server-Sent Events,
+    // so the room sees a submission land immediately instead of on the next poll.
+    const openStream = () => {
+      if (typeof EventSource === 'undefined' || cancelled) return;
+      streamTried = true;
+      let everOpened = false;
+      try { source = new EventSource(`${endpoint}/stream`); } catch (e) { return; }
+
+      source.onopen = () => {
+        everOpened = true;
+        if (cancelled) return;
+        setLive(true);
+        stopPolling();
+      };
+      source.onmessage = (event) => {
+        if (cancelled) return;
+        let payload;
+        try { payload = JSON.parse(event.data); } catch (e) { return; }
+        setResponses(readResponseList(payload));
+        setSyncError(null);
+      };
+      source.onerror = () => {
+        if (cancelled) return;
+        setLive(false);
+        startPolling();
+        // Never opened: stop before EventSource retries the route forever.
+        // It had opened: let EventSource reconnect, with polling as backstop.
+        if (!everOpened && source) { source.close(); source = null; }
+      };
+    };
+
     const sync = async () => {
       try {
         const remote = await fetchRemoteResponses(endpoint);
         if (cancelled) return;
-        setResponses(remote);
+        setResponses(remote.responses);
         setSyncError(null);
+        if (remote.stream && !source && !streamTried) openStream();
       } catch (err) {
         if (!cancelled) setSyncError(`Could not reach the shared endpoint (${err.message})`);
       } finally {
@@ -356,8 +416,12 @@ export default function App() {
     };
 
     sync();
-    const timer = setInterval(() => { if (!document.hidden) sync(); }, POLL_MS);
-    return () => { cancelled = true; clearInterval(timer); };
+    startPolling();
+    return () => {
+      cancelled = true;
+      stopPolling();
+      if (source) source.close();
+    };
   }, [endpoint]);
 
   // --- 2. Handlers ---
@@ -460,7 +524,7 @@ export default function App() {
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
         }
-        setResponses(await fetchRemoteResponses(endpoint));
+        setResponses((await fetchRemoteResponses(endpoint)).responses);
       } else {
         setResponses(prev => {
           const next = [...prev, ...fresh];
@@ -589,7 +653,7 @@ export default function App() {
           <p className="text-slate-500">Anonymous Monthly Consumption Survey</p>
         </div>
 
-        <StorageNotice mode={mode} endpoint={endpoint} error={syncError} />
+        <StorageNotice mode={mode} endpoint={endpoint} error={syncError} live={live} />
 
         {/* Navigation & Actions */}
         <div className="flex flex-col items-center gap-4 mb-6">

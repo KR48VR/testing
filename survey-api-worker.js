@@ -17,6 +17,10 @@
  * Contract (the survey speaks exactly these two calls):
  *   GET  /  -> 200 { "responses": [ ... ] }
  *   POST /  -> 201 { "response": { ... } }   body = one response object
+ *
+ * The reply deliberately omits "stream": true, so pages poll every few seconds
+ * rather than subscribing: KV has no change feed for a Worker to push from.
+ * For instant updates in a room, run survey-server.js on a laptop instead.
  */
 
 const KV_KEY = 'responses';

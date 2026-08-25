@@ -227,6 +227,7 @@
     <g id="i-rotate"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></g>
     <g id="i-trash"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></g>
     <g id="i-device"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 18h6"/></g>
+    <g id="i-broadcast"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></g>
     <g id="i-cloud"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></g>
     <g id="i-alert"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></g>
   </defs>
@@ -343,7 +344,7 @@
 
   var STORAGE_KEY = 'footprint-survey/responses/v1';
   var PARTICIPANT_KEY = 'footprint-survey/participant/v1';
-  var POLL_MS = 15000;
+  var POLL_MS = 5000;
 
   /* ---------------------------- utilities ---------------------------- */
 
@@ -491,10 +492,22 @@
     };
   }
 
+  var SHARED_LIVE = {
+    label: 'Live \u2014 shared with everyone on this link',
+    detail: 'New responses appear here the moment anyone submits. Still no account and no sign-in.'
+  };
+  var SHARED_POLL = {
+    label: 'Shared with everyone on this link',
+    detail: 'Responses go to the endpoint below and refresh every few seconds. Still no account and no sign-in.'
+  };
+
   function createRemoteStore(endpoint) {
     var responses = [];
     var listeners = [];
     var failed = false;
+    var pollTimer = null;
+    var source = null;
+    var streamTried = false;
     function emit() { listeners.forEach(function (fn) { fn(responses.slice()); }); }
     function parse(payload) {
       var list = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.responses) ? payload.responses : []);
@@ -509,6 +522,10 @@
         .then(function (payload) {
           failed = false;
           responses = parse(payload);
+          // An endpoint advertising "stream": true has a /stream route we can
+          // subscribe to. Asking only when it is offered keeps endpoints that
+          // do not have one (a plain JSON host) free of failing requests.
+          if (payload && payload.stream && !source && !streamTried) openStream();
           emit();
           return responses.slice();
         })
@@ -519,12 +536,68 @@
           throw err;
         });
     }
+
+    function startPolling() {
+      if (pollTimer) return;
+      pollTimer = setInterval(function () {
+        if (document.hidden) return;
+        refresh().catch(function () { /* surfaced in the notice */ });
+      }, POLL_MS);
+    }
+
+    function stopPolling() {
+      if (!pollTimer) return;
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+
+    /* Servers that implement <endpoint>/stream push every change over
+       Server-Sent Events, so the room sees a submission land immediately.
+       Endpoints without that route fail once and we stay on polling. */
+    function openStream() {
+      if (typeof window.EventSource === 'undefined') return;
+      streamTried = true;
+      var everOpened = false;
+      try { source = new EventSource(endpoint + '/stream'); }
+      catch (e) { return; }
+
+      source.onopen = function () {
+        everOpened = true;
+        store.live = true;
+        store.label = SHARED_LIVE.label;
+        if (!failed) store.detail = SHARED_LIVE.detail;
+        stopPolling();
+        emit();
+      };
+
+      source.onmessage = function (event) {
+        try {
+          responses = parse(JSON.parse(event.data));
+        } catch (e) { return; }
+        failed = false;
+        store.detail = SHARED_LIVE.detail;
+        emit();
+      };
+
+      source.onerror = function () {
+        store.live = false;
+        store.label = SHARED_POLL.label;
+        if (!failed) store.detail = SHARED_POLL.detail;
+        startPolling();
+        // Never opened: stop before EventSource retries the route forever.
+        // It had opened: let EventSource reconnect, with polling as backstop.
+        if (!everOpened && source) { source.close(); source = null; }
+        emit();
+      };
+    }
+
     var store = {
       mode: 'shared',
       writable: true,
       canClear: false,
-      label: 'Shared with everyone using this link',
-      detail: 'Responses go to the endpoint below. Still no account and no sign-in.',
+      live: false,
+      label: SHARED_POLL.label,
+      detail: SHARED_POLL.detail,
       endpoint: endpoint,
       failed: function () { return failed; },
       load: function () { return refresh().catch(function () { return []; }); },
@@ -554,12 +627,7 @@
       },
       clear: function () { return Promise.reject(new Error('Shared responses can only be cleared on the server.')); },
       onChange: function (fn) { listeners.push(fn); },
-      startPolling: function () {
-        setInterval(function () {
-          if (document.hidden) return;
-          refresh().catch(function () { /* surfaced in the notice */ });
-        }, POLL_MS);
-      }
+      startLive: function () { startPolling(); }
     };
     return store;
   }
@@ -571,8 +639,12 @@
     if (!raw) return null;
     try {
       var u = new URL(raw, window.location.href);
+      // https anywhere; plain http only when it is the very host that served
+      // this page (a laptop running the survey on the room's Wi-Fi) or a dev
+      // machine. That keeps a pasted ?api= link from redirecting submissions.
+      var sameOrigin = u.origin === window.location.origin;
       var localhost = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
-      if (u.protocol !== 'https:' && !(u.protocol === 'http:' && localhost)) return null;
+      if (u.protocol !== 'https:' && !(u.protocol === 'http:' && (sameOrigin || localhost))) return null;
       return u.href.replace(/\/$/, '');
     } catch (e) { return null; }
   }
@@ -646,7 +718,7 @@
     var el = $('#mode-notice');
     var broken = store.mode === 'shared' && store.failed && store.failed();
     el.className = 'mode' + (broken ? ' is-error' : (store.mode === 'shared' ? ' is-shared' : ''));
-    var iconId = broken ? 'i-alert' : (store.mode === 'shared' ? 'i-cloud' : 'i-device');
+    var iconId = broken ? 'i-alert' : (store.mode === 'shared' ? (store.live ? 'i-broadcast' : 'i-cloud') : 'i-device');
     var extra = store.mode === 'shared' ? ' <code>' + esc(store.endpoint) + '</code>' : '';
     el.innerHTML = icon(iconId) + '<div><strong>' + esc(store.label) + '</strong> <span>' + esc(store.detail) + extra + '</span></div>';
     $('#foot-mode').textContent = store.mode === 'shared' ? 'Shared results mode.' : 'Everything stays on this device.';
@@ -1033,7 +1105,7 @@
   render();
 
   store.load().then(function () {
-    if (store.startPolling) store.startPolling();
+    if (store.startLive) store.startLive();
   });
 })();
 </script>
