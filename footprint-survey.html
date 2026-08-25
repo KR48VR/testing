@@ -193,6 +193,31 @@
     opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 50; max-width: 90vw;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(-0.25rem); }
+  .tab .tab-lock { margin-right: 0; margin-left: 0.375rem; opacity: .55; }
+  .lock { padding: 2.5rem 1.5rem; text-align: center; }
+  .lock > svg { width: 2rem; height: 2rem; color: var(--slate-300); margin: 0 auto 0.75rem; display: block; }
+  .lock h3 { font-size: 1rem; font-weight: 600; color: var(--slate-700); margin-bottom: 0.375rem; }
+  .lock p { font-size: 0.875rem; color: var(--slate-500); max-width: 26rem; margin: 0 auto 1.25rem; }
+  .lock-row { display: flex; gap: 0.5rem; max-width: 22rem; margin: 0 auto; }
+  .lock-row input {
+    flex: 1 1 auto; min-width: 0; padding: 0.625rem 0.875rem; background: var(--slate-50);
+    border: 1px solid var(--slate-200); border-radius: 0.5rem; outline: none; font: inherit; font-size: 0.9375rem;
+  }
+  .lock-row input:focus { border-color: transparent; box-shadow: 0 0 0 2px var(--blue-500); }
+  .lock-row button {
+    flex: 0 0 auto; background: var(--blue-600); color: #fff; border: 0; border-radius: 0.5rem;
+    padding: 0.625rem 1.125rem; font: inherit; font-size: 0.9375rem; font-weight: 500; cursor: pointer;
+  }
+  .lock-row button:hover { background: var(--blue-700); }
+  .lock-err { font-size: 0.8125rem; color: var(--red-500); font-weight: 500; margin-top: 0.75rem; min-height: 1rem; }
+  .thanks { padding: 3rem 1.5rem; text-align: center; }
+  .thanks .tick {
+    width: 3rem; height: 3rem; border-radius: 9999px; background: #ecfdf5;
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem;
+  }
+  .thanks .tick svg { width: 1.5rem; height: 1.5rem; color: var(--emerald-500); }
+  .thanks h3 { font-size: 1.125rem; font-weight: 600; color: var(--slate-800); margin-bottom: 0.5rem; }
+  .thanks p { font-size: 0.875rem; color: var(--slate-500); max-width: 24rem; margin: 0 auto 1.5rem; }
   .hidden { display: none !important; }
   .spin { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -226,6 +251,8 @@
     <g id="i-upload"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></g>
     <g id="i-rotate"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></g>
     <g id="i-trash"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></g>
+    <g id="i-lock"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g>
+    <g id="i-check"><path d="M20 6 9 17l-5-5"/></g>
     <g id="i-device"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 18h6"/></g>
     <g id="i-broadcast"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></g>
     <g id="i-cloud"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></g>
@@ -247,10 +274,11 @@
     <div class="nav-wrap">
       <div class="tabs" role="tablist" aria-label="Survey sections">
         <button class="tab" role="tab" id="tab-form" data-view="form" aria-selected="true" aria-controls="view-form">Take Survey</button>
-        <button class="tab" role="tab" id="tab-results" data-view="results" aria-selected="false" aria-controls="view-results">Results (<span id="tab-count">0</span>)</button>
+        <button class="tab" role="tab" id="tab-results" data-view="results" aria-selected="false" aria-controls="view-results">Results&nbsp;<span id="tab-results-suffix">(<span id="tab-count">0</span>)</span></button>
         <button class="tab tab-amber" role="tab" id="tab-impact" data-view="impact" aria-selected="false" aria-controls="view-impact">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-zap"/></svg>
           Energy Impact
+          <svg id="tab-impact-lock" class="tab-lock hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"/></svg>
         </button>
       </div>
 
@@ -315,6 +343,16 @@
     <!-- Impact view -->
     <section id="view-impact" class="hidden" role="tabpanel" aria-labelledby="tab-impact"></section>
 
+    <!-- Shown after submitting when the aggregate is password protected -->
+    <section id="view-thanks" class="hidden">
+      <div class="card thanks">
+        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></div>
+        <h3>Thank you — your response is recorded</h3>
+        <p>The combined results are shown by whoever is running this survey.</p>
+        <button class="chip" data-goto="form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-rotate"/></svg>Add another response</button>
+      </div>
+    </section>
+
     <footer class="site">
       No account, no sign-in, no tracking. <span id="foot-mode"></span>
     </footer>
@@ -344,6 +382,7 @@
 
   var STORAGE_KEY = 'footprint-survey/responses/v1';
   var PARTICIPANT_KEY = 'footprint-survey/participant/v1';
+  var VIEW_KEY = 'footprint-survey/view-key/v1';
   var POLL_MS = 5000;
 
   /* ---------------------------- utilities ---------------------------- */
@@ -508,19 +547,45 @@
     var pollTimer = null;
     var source = null;
     var streamTried = false;
+    var credential = ls.get(VIEW_KEY) || '';
+
+    function authHeaders(key) {
+      var headers = { Accept: 'application/json' };
+      var value = key === undefined ? credential : key;
+      if (value) headers.Authorization = 'Bearer ' + value;
+      return headers;
+    }
+
+    function streamUrl() {
+      // EventSource cannot set headers, so the key rides in the query string.
+      return endpoint + '/stream' + (credential ? '?key=' + encodeURIComponent(credential) : '');
+    }
     function emit() { listeners.forEach(function (fn) { fn(responses.slice()); }); }
     function parse(payload) {
       var list = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.responses) ? payload.responses : []);
       return list.map(normalise).filter(Boolean);
     }
     function refresh() {
-      return fetch(endpoint, { headers: { Accept: 'application/json' }, cache: 'no-store' })
+      return fetch(endpoint, { headers: authHeaders(), cache: 'no-store' })
         .then(function (res) {
+          // 401 is not a broken endpoint — it means the aggregate is password
+          // protected and this viewer has not unlocked it yet.
+          if (res.status === 401) {
+            return res.json().catch(function () { return {}; }).then(function (body) {
+              failed = false;
+              store.locked = true;
+              responses = [];
+              emit();
+              return null;
+            });
+          }
           if (!res.ok) throw new Error('HTTP ' + res.status);
           return res.json();
         })
         .then(function (payload) {
+          if (payload === null) return [];
           failed = false;
+          store.locked = false;
           responses = parse(payload);
           // An endpoint advertising "stream": true has a /stream route we can
           // subscribe to. Asking only when it is offered keeps endpoints that
@@ -558,7 +623,7 @@
       if (typeof window.EventSource === 'undefined') return;
       streamTried = true;
       var everOpened = false;
-      try { source = new EventSource(endpoint + '/stream'); }
+      try { source = new EventSource(streamUrl()); }
       catch (e) { return; }
 
       source.onopen = function () {
@@ -596,9 +661,28 @@
       writable: true,
       canClear: false,
       live: false,
+      locked: false,
       label: SHARED_POLL.label,
       detail: SHARED_POLL.detail,
       endpoint: endpoint,
+      /* Prove the password by using it: a GET that comes back 200 was right. */
+      unlock: function (password) {
+        return fetch(endpoint, { headers: authHeaders(password), cache: 'no-store' })
+          .then(function (res) {
+            if (res.status === 401) throw new Error('That is not the password.');
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(function (payload) {
+            credential = password;
+            ls.set(VIEW_KEY, password);
+            store.locked = false;
+            failed = false;
+            responses = parse(payload);
+            if (payload && payload.stream && !source) { streamTried = false; openStream(); }
+            emit();
+          });
+      },
       failed: function () { return failed; },
       load: function () { return refresh().catch(function () { return []; }); },
       all: function () { return responses.slice(); },
@@ -717,10 +801,19 @@
   function renderMode() {
     var el = $('#mode-notice');
     var broken = store.mode === 'shared' && store.failed && store.failed();
-    el.className = 'mode' + (broken ? ' is-error' : (store.mode === 'shared' ? ' is-shared' : ''));
+    // A padlock should not wear the green "connected" colour.
+    el.className = 'mode' + (broken ? ' is-error' : (store.mode === 'shared' && !store.locked ? ' is-shared' : ''));
     var iconId = broken ? 'i-alert' : (store.mode === 'shared' ? (store.live ? 'i-broadcast' : 'i-cloud') : 'i-device');
     var extra = store.mode === 'shared' ? ' <code>' + esc(store.endpoint) + '</code>' : '';
-    el.innerHTML = icon(iconId) + '<div><strong>' + esc(store.label) + '</strong> <span>' + esc(store.detail) + extra + '</span></div>';
+    var label = store.label;
+    var detail = store.detail;
+    if (store.locked && !broken) {
+      label = 'Results are password protected';
+      detail = 'Anyone can add a response. The combined results are shown by whoever is running this survey.';
+      extra = '';
+    }
+    el.innerHTML = icon(store.locked && !broken ? 'i-lock' : iconId) +
+      '<div><strong>' + esc(label) + '</strong> <span>' + esc(detail) + extra + '</span></div>';
     $('#foot-mode').textContent = store.mode === 'shared' ? 'Shared results mode.' : 'Everything stays on this device.';
     $('#submit-fineprint').textContent = store.mode === 'shared'
       ? 'Your response is added anonymously to the shared dataset for this link.'
@@ -729,10 +822,18 @@
   }
 
   function renderNav() {
-    $('#tab-count').textContent = String(state.responses.length);
+    var locked = !!store.locked;
+    var suffix = $('#tab-results-suffix');
+    // Rebuilt each pass so #tab-count exists again the moment we unlock.
+    suffix.innerHTML = locked
+      ? icon('i-lock', 'tab-lock')
+      : '(<span id="tab-count">' + state.responses.length + '</span>)';
+    $('#tab-impact-lock').classList.toggle('hidden', !locked);
+
     ['form', 'results', 'impact'].forEach(function (v) {
-      var tab = $('#tab-' + v);
-      tab.setAttribute('aria-selected', String(state.view === v));
+      $('#tab-' + v).setAttribute('aria-selected', String(state.view === v));
+    });
+    ['form', 'results', 'impact', 'thanks'].forEach(function (v) {
       $('#view-' + v).classList.toggle('hidden', state.view !== v);
     });
     $('#btn-download').disabled = state.responses.length === 0;
@@ -770,6 +871,18 @@
     '</div>';
   }
 
+  function lockedPanel() {
+    return '<div class="card lock">' + icon('i-lock') +
+      '<h3>Results are locked</h3>' +
+      '<p>Your response has been counted. Enter the password to see the combined results.</p>' +
+      '<form class="lock-row" data-unlock>' +
+        '<input type="password" id="unlock-input" placeholder="Password" autocomplete="current-password" aria-label="Results password">' +
+        '<button type="submit">Show results</button>' +
+      '</form>' +
+      '<p class="lock-err" data-unlock-error role="alert"></p>' +
+    '</div>';
+  }
+
   function emptyState(message) {
     return '<div class="card empty">' + icon('i-chart') +
       '<h3>No responses yet</h3>' +
@@ -780,6 +893,11 @@
 
   function renderResults() {
     var el = $('#view-results');
+    if (store.locked) {
+      // Re-rendering on every poll would wipe whatever is half-typed.
+      if (!el.querySelector('[data-unlock]')) el.innerHTML = lockedPanel();
+      return;
+    }
     if (!state.responses.length) {
       el.innerHTML = emptyState(store.mode === 'shared'
         ? 'Nobody has answered on this link yet. Be the first, or import an existing CSV.'
@@ -831,6 +949,10 @@
 
   function renderImpact() {
     var el = $('#view-impact');
+    if (store.locked) {
+      if (!el.querySelector('[data-unlock]')) el.innerHTML = lockedPanel();
+      return;
+    }
     if (!state.responses.length) {
       el.innerHTML = emptyState('Energy impact is calculated from submitted responses. Add one to see the numbers.');
       return;
@@ -1024,7 +1146,7 @@
 
     store.add(entry).then(function () {
       resetForm();
-      setView('results');
+      setView(store.locked ? 'thanks' : 'results');
       toast('Response recorded. Thank you!');
     }).catch(function (err) {
       var box = $('#form-error');
@@ -1040,6 +1162,26 @@
   document.addEventListener('click', function (e) {
     var target = e.target.closest ? e.target.closest('[data-goto]') : null;
     if (target) setView(target.getAttribute('data-goto'));
+  });
+
+  document.addEventListener('submit', function (e) {
+    var form = e.target.closest ? e.target.closest('[data-unlock]') : null;
+    if (!form) return;
+    e.preventDefault();
+
+    var input = form.querySelector('input');
+    var button = form.querySelector('button');
+    var errorEl = form.parentNode.querySelector('[data-unlock-error]');
+    var password = input.value;
+    if (!password) { errorEl.textContent = 'Enter the password.'; return; }
+
+    button.disabled = true;
+    errorEl.textContent = '';
+    store.unlock(password).catch(function (err) {
+      button.disabled = false;
+      errorEl.textContent = err.message;
+      input.select();
+    });
   });
 
   $('#btn-new').addEventListener('click', function () {

@@ -71,13 +71,45 @@ Responses are appended to `survey-responses.json` beside it, so a restart or a
 closed laptop lid does not lose the room's data.
 
 ```bash
-node survey-server.js --port 3000   # if 8000 is taken
-node survey-server.js --fresh       # start a new session, ignoring saved data
+node survey-server.js --port 3000        # if 8000 is taken
+node survey-server.js --fresh            # start a new session, ignoring saved data
+node survey-server.js --password hex     # only you can see the aggregate
 ```
 
 Everyone must be on the same network, and some corporate or guest Wi-Fi blocks
 device-to-device traffic — worth a 30-second test with one phone before the
 session starts.
+
+### Keeping the results to yourself
+
+By default everyone who opens the survey can see the combined results — that is
+how the original worked too. To make the aggregate yours alone, set a password
+on whichever backend is serving the data:
+
+```bash
+node survey-server.js --password hex          # the laptop server
+wrangler secret put VIEW_PASSWORD             # the Cloudflare Worker
+```
+
+Then:
+
+- **Anyone can still submit.** Nothing changes for participants — no password to
+  type, no account.
+- **The Results and Energy Impact tabs show a lock.** After submitting,
+  participants get a "thank you, your response is recorded" confirmation instead
+  of the totals, and the tab shows a padlock instead of a running count.
+- **You enter the password once** on the Results tab and see everything, live.
+  The page remembers it on that device, so a projector can be reloaded without
+  re-entering it.
+
+The lock is enforced by the server, not by the page: without the password the
+endpoint returns `401` and never sends the responses. Reading the page source
+or opening devtools reveals nothing, because the data was never delivered.
+
+Two limits worth knowing. The password is a shared secret typed into a box —
+good for keeping a room's results off the projector until you are ready, not a
+substitute for real accounts if the answers are sensitive. And anyone who has
+the survey link can still add responses; the lock governs reading, not writing.
 
 ### Optional: a shared dataset over the internet
 
@@ -102,6 +134,12 @@ The endpoint contract is two calls, plus one optional third:
 | `GET  <endpoint>` | `{ "responses": [ ... ] }` (a bare array also works) |
 | `POST <endpoint>` | `{ "response": { ... } }`, body = one response |
 | `GET  <endpoint>/stream` | Server-Sent Events, only if `GET` returned `"stream": true` |
+
+A password-protected endpoint answers `GET` with `401 { "locked": true }` until
+the page sends `Authorization: Bearer <password>` (or `?key=<password>` on the
+stream, since `EventSource` cannot set headers). Any endpoint accepting the
+`Authorization` header must also list it in `Access-Control-Allow-Headers`, or
+browsers block the request at the CORS preflight.
 
 A page subscribes to `/stream` only when the endpoint advertises it, so
 endpoints without one are never asked. `survey-server.js` advertises it;

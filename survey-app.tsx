@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Play, Plane, MessageSquare, BarChart3, Send, RefreshCcw, Activity, Users, Zap, Brain, Battery, Download, RotateCcw, Upload, Trash2, Smartphone, Cloud, Radio, AlertCircle } from 'lucide-react';
+import { Play, Plane, MessageSquare, BarChart3, Send, RefreshCcw, Activity, Users, Zap, Brain, Battery, Download, RotateCcw, Upload, Trash2, Smartphone, Cloud, Radio, Lock, Check, AlertCircle } from 'lucide-react';
 
 // --- Storage ---
 //
@@ -16,6 +16,7 @@ const SURVEY_API = null;
 
 const STORAGE_KEY = 'footprint-survey/responses/v1';
 const PARTICIPANT_KEY = 'footprint-survey/participant/v1';
+const VIEW_KEY = 'footprint-survey/view-key/v1';
 const POLL_MS = 5000;
 
 const uid = () => {
@@ -121,13 +122,23 @@ const readResponseList = (payload) => {
   return list.map(normalise).filter(Boolean);
 };
 
-const fetchRemoteResponses = async (endpoint) => {
-  const res = await fetch(endpoint, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+const authHeaders = (key) => (key
+  ? { Accept: 'application/json', Authorization: `Bearer ${key}` }
+  : { Accept: 'application/json' });
+
+const fetchRemoteResponses = async (endpoint, key) => {
+  const res = await fetch(endpoint, { headers: authHeaders(key), cache: 'no-store' });
+  // 401 is not a broken endpoint — the aggregate is password protected and this
+  // viewer has not unlocked it yet.
+  if (res.status === 401) return { responses: [], stream: false, locked: true };
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const payload = await res.json();
   // "stream": true means the endpoint has a /stream route to subscribe to.
-  return { responses: readResponseList(payload), stream: !!payload?.stream };
+  return { responses: readResponseList(payload), stream: !!payload?.stream, locked: false };
 };
+
+// EventSource cannot set headers, so the key rides in the query string.
+const streamUrl = (endpoint, key) => `${endpoint}/stream${key ? `?key=${encodeURIComponent(key)}` : ''}`;
 
 // --- Components ---
 
@@ -277,18 +288,90 @@ const EmptyState = ({ message, onStart }) => (
   </Card>
 );
 
-const StorageNotice = ({ mode, endpoint, error, live }) => {
-  const Icon = error ? AlertCircle : (mode === 'shared' ? (live ? Radio : Cloud) : Smartphone);
+const LockedPanel = ({ onUnlock }) => {
+  // Local state, so a background refresh never wipes a half-typed password.
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!password) { setError('Enter the password.'); return; }
+    setBusy(true);
+    setError(null);
+    try {
+      await onUnlock(password);
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card className="py-10 px-6 text-center">
+      <Lock className="w-8 h-8 text-slate-300 mx-auto mb-3" />
+      <h3 className="font-semibold text-slate-700 mb-1.5">Results are locked</h3>
+      <p className="text-sm text-slate-500 max-w-md mx-auto mb-5">
+        Your response has been counted. Enter the password to see the combined results.
+      </p>
+      <form onSubmit={submit} className="flex gap-2 max-w-sm mx-auto">
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Password"
+          aria-label="Results password"
+          autoComplete="current-password"
+          className="flex-1 min-w-0 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        />
+        <button
+          type="submit"
+          disabled={busy}
+          className="shrink-0 bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4.5 py-2.5 font-medium disabled:opacity-70"
+        >
+          Show results
+        </button>
+      </form>
+      <p className="text-[13px] font-medium text-red-500 mt-3 min-h-[1rem]" role="alert">{error}</p>
+    </Card>
+  );
+};
+
+const ThanksPanel = ({ onAgain }) => (
+  <Card className="py-12 px-6 text-center">
+    <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-4">
+      <Check className="w-6 h-6 text-emerald-500" />
+    </div>
+    <h3 className="text-lg font-semibold text-slate-800 mb-2">Thank you — your response is recorded</h3>
+    <p className="text-sm text-slate-500 max-w-sm mx-auto mb-6">
+      The combined results are shown by whoever is running this survey.
+    </p>
+    <button
+      onClick={onAgain}
+      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-blue-600 bg-white px-3 py-1.5 rounded-full border border-slate-200 shadow-sm"
+    >
+      <RotateCcw className="w-3.5 h-3.5" />
+      Add another response
+    </button>
+  </Card>
+);
+
+const StorageNotice = ({ mode, endpoint, error, live, locked }) => {
+  const Icon = error ? AlertCircle : (locked ? Lock : (mode === 'shared' ? (live ? Radio : Cloud) : Smartphone));
   const tone = error
     ? 'bg-red-50 border-red-200 text-red-700'
     : 'bg-white border-slate-200 text-slate-500';
   const heading = error
     ? 'Shared endpoint unreachable'
+    : locked
+    ? 'Results are password protected'
     : (mode === 'shared'
         ? (live ? 'Live — shared with everyone on this link' : 'Shared with everyone on this link')
         : (safeStorage.available ? 'Saved in this browser' : 'Saved for this session only'));
   const detail = error
     ? `${error} — responses you submit now are not being saved.`
+    : locked
+    ? 'Anyone can add a response. The combined results are shown by whoever is running this survey.'
     : (mode === 'shared'
         ? (live
             ? 'New responses appear here the moment anyone submits. Still no account and no sign-in.'
@@ -299,11 +382,11 @@ const StorageNotice = ({ mode, endpoint, error, live }) => {
 
   return (
     <div className={`flex gap-3 items-start px-4 py-3 rounded-lg border shadow-sm text-[13px] ${tone}`} role="status">
-      <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${error ? 'text-red-500' : (mode === 'shared' ? 'text-emerald-500' : 'text-slate-400')}`} />
+      <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${error ? 'text-red-500' : (locked ? 'text-slate-400' : (mode === 'shared' ? 'text-emerald-500' : 'text-slate-400'))}`} />
       <div>
         <strong className={`font-semibold ${error ? 'text-red-800' : 'text-slate-700'}`}>{heading}</strong>{' '}
         <span>{detail}</span>
-        {mode === 'shared' && !error && (
+        {mode === 'shared' && !error && !locked && (
           <code className="ml-1 font-mono text-xs text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded break-all">{endpoint}</code>
         )}
       </div>
@@ -321,6 +404,8 @@ export default function App() {
   const [responses, setResponses] = useState([]);
   const [syncError, setSyncError] = useState(null);
   const [live, setLive] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [viewKey, setViewKey] = useState(() => safeStorage.get(VIEW_KEY) || '');
   const [formError, setFormError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [notice, setNotice] = useState(null);
@@ -376,7 +461,7 @@ export default function App() {
       if (typeof EventSource === 'undefined' || cancelled) return;
       streamTried = true;
       let everOpened = false;
-      try { source = new EventSource(`${endpoint}/stream`); } catch (e) { return; }
+      try { source = new EventSource(streamUrl(endpoint, viewKey)); } catch (e) { return; }
 
       source.onopen = () => {
         everOpened = true;
@@ -403,8 +488,9 @@ export default function App() {
 
     const sync = async () => {
       try {
-        const remote = await fetchRemoteResponses(endpoint);
+        const remote = await fetchRemoteResponses(endpoint, viewKey);
         if (cancelled) return;
+        setLocked(remote.locked);
         setResponses(remote.responses);
         setSyncError(null);
         if (remote.stream && !source && !streamTried) openStream();
@@ -422,7 +508,18 @@ export default function App() {
       stopPolling();
       if (source) source.close();
     };
-  }, [endpoint]);
+  }, [endpoint, viewKey]);
+
+  // Prove the password by using it: a request that comes back 200 was right.
+  // Setting viewKey re-runs the sync effect, which reopens the stream with it.
+  const handleUnlock = async (password) => {
+    const result = await fetchRemoteResponses(endpoint, password);
+    if (result.locked) throw new Error('That is not the password.');
+    safeStorage.set(VIEW_KEY, password);
+    setResponses(result.responses);
+    setLocked(false);
+    setViewKey(password);
+  };
 
   // --- 2. Handlers ---
   const validate = () => {
@@ -476,7 +573,7 @@ export default function App() {
 
       setFormData({ streamingHours: '', flightHours: '', promptCount: '' });
       setFieldErrors({});
-      setView('results');
+      setView(locked ? 'thanks' : 'results');
       showNotice('Response recorded. Thank you!');
     } catch (error) {
       setFormError(`Could not save your response: ${error.message}. Nothing was lost — try again.`);
@@ -524,7 +621,7 @@ export default function App() {
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
         }
-        setResponses((await fetchRemoteResponses(endpoint)).responses);
+        setResponses((await fetchRemoteResponses(endpoint, viewKey)).responses);
       } else {
         setResponses(prev => {
           const next = [...prev, ...fresh];
@@ -653,7 +750,7 @@ export default function App() {
           <p className="text-slate-500">Anonymous Monthly Consumption Survey</p>
         </div>
 
-        <StorageNotice mode={mode} endpoint={endpoint} error={syncError} live={live} />
+        <StorageNotice mode={mode} endpoint={endpoint} error={syncError} live={live} locked={locked} />
 
         {/* Navigation & Actions */}
         <div className="flex flex-col items-center gap-4 mb-6">
@@ -676,7 +773,8 @@ export default function App() {
                   : 'text-slate-500 hover:text-slate-700'
               }`}
             >
-              Results ({responses.length})
+              Results{' '}
+              {locked ? <Lock className="w-3.5 h-3.5 inline opacity-55 align-[-1px]" /> : `(${responses.length})`}
             </button>
             <button
               onClick={() => setView('impact')}
@@ -688,6 +786,7 @@ export default function App() {
             >
               <Zap className="w-4 h-4" />
               Energy Impact
+              {locked && <Lock className="w-3.5 h-3.5 opacity-55" />}
             </button>
           </div>
 
@@ -797,9 +896,14 @@ export default function App() {
           </Card>
         )}
 
+        {/* --- Thank-you (shown after submitting when results are locked) --- */}
+        {view === 'thanks' && <ThanksPanel onAgain={() => setView('form')} />}
+
         {/* --- Results View --- */}
         {view === 'results' && (
-          responses.length === 0 ? (
+          locked ? (
+            <LockedPanel onUnlock={handleUnlock} />
+          ) : responses.length === 0 ? (
             <EmptyState
               onStart={() => setView('form')}
               message={mode === 'shared'
@@ -893,7 +997,9 @@ export default function App() {
 
         {/* --- Impact View --- */}
         {view === 'impact' && (
-          responses.length === 0 ? (
+          locked ? (
+            <LockedPanel onUnlock={handleUnlock} />
+          ) : responses.length === 0 ? (
             <EmptyState
               onStart={() => setView('form')}
               message="Energy impact is calculated from submitted responses. Add one to see the numbers."

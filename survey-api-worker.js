@@ -14,6 +14,11 @@
  *   3. wrangler deploy
  *   4. Open the survey as:  footprint-survey.html?api=https://<your-worker-url>
  *
+ * To keep the aggregate to yourself, set a VIEW_PASSWORD variable on the Worker
+ * (dashboard: Settings -> Variables, or `wrangler secret put VIEW_PASSWORD`).
+ * Anyone can still submit; reading the responses then needs that password, and
+ * the survey page offers a box for it on the Results tab.
+ *
  * Contract (the survey speaks exactly these two calls):
  *   GET  /  -> 200 { "responses": [ ... ] }
  *   POST /  -> 201 { "response": { ... } }   body = one response object
@@ -36,7 +41,7 @@ function corsHeaders(request) {
   return {
     'Access-Control-Allow-Origin': ALLOWED_ORIGINS.length === 0 ? '*' : (allowed ? origin : 'null'),
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -83,6 +88,25 @@ function sanitise(raw) {
   return { id, timestamp, streamingHours, flightHours, promptCount, participantId };
 }
 
+/**
+ * Submitting is always open. Reading the aggregate is what VIEW_PASSWORD guards
+ * — when it is unset the endpoint behaves exactly as before.
+ */
+function authorised(request, env, url) {
+  const expected = env.VIEW_PASSWORD || '';
+  if (!expected) return true;
+
+  const header = request.headers.get('Authorization') || '';
+  // EventSource cannot set headers, so a key may also arrive in the query.
+  const supplied = header.startsWith('Bearer ') ? header.slice(7) : (url.searchParams.get('key') || '');
+  if (supplied.length !== expected.length) return false;
+
+  // Constant-time compare, so a wrong guess leaks nothing through timing.
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= supplied.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
 async function readAll(env) {
   const stored = await env.SURVEY.get(KV_KEY, { type: 'json' });
   return Array.isArray(stored) ? stored : [];
@@ -99,6 +123,11 @@ export default {
     }
 
     if (request.method === 'GET') {
+      // "locked" tells the page to offer a password box rather than to report
+      // the endpoint as broken.
+      if (!authorised(request, env, new URL(request.url))) {
+        return json(request, { error: 'Password required', locked: true }, 401);
+      }
       return json(request, { responses: await readAll(env) });
     }
 

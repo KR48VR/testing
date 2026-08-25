@@ -10,6 +10,11 @@
  *   node survey-server.js                 # port 8000
  *   node survey-server.js --port 3000
  *   node survey-server.js --fresh         # start with an empty dataset
+ *   node survey-server.js --password hex  # only you can see the aggregate
+ *
+ * With --password, anyone can submit but the Results and Energy Impact tabs
+ * stay locked until that word is entered. The server refuses to hand out the
+ * data without it, so the lock is real rather than hidden in the page.
  *
  * It prints the address to put on the projector. Everyone opens it, and the
  * Results and Energy Impact tabs update live as answers come in.
@@ -35,6 +40,8 @@ const args = process.argv.slice(2);
 const portFlag = args.indexOf('--port');
 const PORT = Number(portFlag !== -1 ? args[portFlag + 1] : process.env.PORT) || 8000;
 const FRESH = args.includes('--fresh');
+const passwordFlag = args.indexOf('--password');
+const VIEW_PASSWORD = (passwordFlag !== -1 ? args[passwordFlag + 1] : process.env.SURVEY_PASSWORD) || '';
 
 let responses = [];
 const streams = new Set();
@@ -95,6 +102,22 @@ function sanitise(raw) {
   return { id, timestamp, streamingHours, flightHours, promptCount, participantId };
 }
 
+/* ---------------------------- view password ---------------------------- */
+
+/** Submitting is always open; reading the aggregate is what the password guards. */
+function authorised(req, url) {
+  if (!VIEW_PASSWORD) return true;
+
+  const header = req.headers.authorization || '';
+  // EventSource cannot set headers, so the stream carries the key in the query.
+  const supplied = header.startsWith('Bearer ') ? header.slice(7) : (url.searchParams.get('key') || '');
+  if (!supplied) return false;
+
+  const a = Buffer.from(supplied);
+  const b = Buffer.from(VIEW_PASSWORD);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 /* -------------------------------- output ------------------------------- */
 
 function sendJson(res, body, status = 200) {
@@ -152,19 +175,28 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     });
     return res.end();
   }
 
   if (url.pathname === '/api/stream') {
     if (req.method !== 'GET') return sendJson(res, { error: 'Method not allowed' }, 405);
+    if (!authorised(req, url)) return sendJson(res, { error: 'Password required', locked: true }, 401);
     return openStream(req, res);
   }
 
+
   if (url.pathname === '/api') {
     // "stream": true tells the page it can subscribe to /api/stream.
-    if (req.method === 'GET') return sendJson(res, { responses, stream: true });
+    if (req.method === 'GET') {
+      if (!authorised(req, url)) {
+        // "locked" tells the page to offer the password box rather than to
+        // report the endpoint as broken.
+        return sendJson(res, { error: 'Password required', locked: true, stream: true }, 401);
+      }
+      return sendJson(res, { responses, stream: true });
+    }
 
     if (req.method === 'POST') {
       let body = '';
@@ -255,6 +287,9 @@ server.listen(PORT, '0.0.0.0', () => {
   }
   process.stdout.write(`  On this machine:  http://localhost:${PORT}\n`);
   process.stdout.write(`  Saving to:        ${path.basename(DATA_FILE)}${responses.length ? ` (${responses.length} already recorded)` : ''}\n`);
+  if (VIEW_PASSWORD) {
+    process.stdout.write('  Results locked:   anyone can submit; only the password shows the aggregate.\n');
+  }
   process.stdout.write('  Stop with Ctrl+C. Everyone must be on the same Wi-Fi.\n\n');
 });
 
