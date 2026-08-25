@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital &amp; Physical Footprint Survey</title>
+<meta name="description" content="Anonymous monthly consumption survey. No sign-in, no account, no tracking.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2'/%3E%3C/svg%3E">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    color-scheme: light;
+    --slate-50:#f8fafc; --slate-100:#f1f5f9; --slate-200:#e2e8f0; --slate-300:#cbd5e1;
+    --slate-400:#94a3b8; --slate-500:#64748b; --slate-600:#475569; --slate-700:#334155;
+    --slate-800:#1e293b; --slate-900:#0f172a;
+    --blue-50:#eff6ff; --blue-500:#3b82f6; --blue-600:#2563eb; --blue-700:#1d4ed8; --blue-200:#bfdbfe;
+    --indigo-500:#6366f1; --sky-500:#0ea5e9; --emerald-500:#10b981;
+    --amber-50:#fffbeb; --amber-100:#fef3c7; --amber-600:#d97706; --amber-700:#b45309; --amber-900:#78350f;
+    --red-500:#ef4444; --orange-500:#f97316; --purple-600:#9333ea;
+    --radius:0.75rem;
+    --shadow-sm:0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-lg:0 10px 15px -3px rgb(37 99 235 / 0.15), 0 4px 6px -4px rgb(37 99 235 / 0.15);
+  }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--slate-100);
+    color: var(--slate-900);
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { padding: 1rem; }
+  @media (min-width: 768px) { .page { padding: 2rem; } }
+  .wrap { max-width: 42rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+
+  /* --- Header --- */
+  .header { text-align: center; display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.5rem; }
+  .header .badge {
+    align-self: center; display: inline-flex; align-items: center; justify-content: center;
+    padding: 0.75rem; background: var(--blue-600); border-radius: 1rem; box-shadow: var(--shadow-lg); margin-bottom: 0.25rem;
+  }
+  .header .badge svg { width: 1.5rem; height: 1.5rem; color: #fff; }
+  .header h1 { font-size: 1.5rem; font-weight: 700; color: var(--slate-800); line-height: 1.25; }
+  @media (min-width: 768px) { .header h1 { font-size: 1.875rem; } }
+  .header p { color: var(--slate-500); }
+
+  /* --- Storage mode notice --- */
+  .mode {
+    display: flex; gap: 0.75rem; align-items: flex-start;
+    padding: 0.75rem 1rem; border-radius: 0.5rem; font-size: 0.8125rem;
+    background: #fff; border: 1px solid var(--slate-200); box-shadow: var(--shadow-sm);
+  }
+  .mode svg { width: 1rem; height: 1rem; flex-shrink: 0; margin-top: 0.15rem; color: var(--slate-400); }
+  .mode strong { color: var(--slate-700); font-weight: 600; }
+  .mode span { color: var(--slate-500); }
+  .mode code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--slate-600); background: var(--slate-100); padding: 0.05rem 0.3rem; border-radius: 0.25rem; word-break: break-all; }
+  .mode.is-shared svg { color: var(--emerald-500); }
+  .mode.is-error { background: #fef2f2; border-color: #fecaca; }
+  .mode.is-error svg { color: var(--red-500); }
+  .mode.is-error strong { color: #991b1b; }
+  .mode.is-error span { color: #b91c1c; }
+
+  /* --- Nav + actions --- */
+  .nav-wrap { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
+  .tabs { background: #fff; padding: 0.25rem; border-radius: 0.5rem; border: 1px solid var(--slate-200); box-shadow: var(--shadow-sm); display: inline-flex; flex-wrap: wrap; justify-content: center; }
+  .tab {
+    display: inline-flex; align-items: center;
+    padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 500; border-radius: 0.375rem;
+    background: transparent; border: 0; color: var(--slate-500); cursor: pointer;
+    transition: color .15s ease, background-color .15s ease;
+  }
+  .tab:hover { color: var(--slate-700); }
+  .tab svg { width: 1rem; height: 1rem; margin-right: 0.5rem; }
+  .tab[aria-selected="true"] { background: var(--blue-50); color: var(--blue-700); box-shadow: var(--shadow-sm); }
+  .tab.tab-amber[aria-selected="true"] { background: var(--amber-50); color: var(--amber-700); }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 0.375rem;
+    font-size: 0.75rem; font-weight: 500; color: var(--slate-500);
+    background: #fff; padding: 0.375rem 0.75rem; border-radius: 9999px;
+    border: 1px solid var(--slate-200); box-shadow: var(--shadow-sm); cursor: pointer;
+    transition: color .15s ease, border-color .15s ease;
+  }
+  .chip:hover:not(:disabled) { color: var(--blue-600); border-color: var(--blue-200); }
+  .chip:disabled { opacity: .45; cursor: not-allowed; }
+  .chip svg { width: 0.875rem; height: 0.875rem; }
+  .chip.chip-danger:hover:not(:disabled) { color: var(--red-500); border-color: #fecaca; }
+
+  /* --- Card --- */
+  .card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-sm); border: 1px solid var(--slate-200); overflow: hidden; }
+  .card-pad { padding: 1.5rem; }
+  @media (min-width: 768px) { .card-pad { padding: 2rem; } }
+
+  /* --- Form --- */
+  form { display: flex; flex-direction: column; gap: 1.5rem; }
+  .fields { display: flex; flex-direction: column; gap: 1.5rem; }
+  .field { display: flex; flex-direction: column; gap: 0.5rem; }
+  .field label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 500; color: var(--slate-700); }
+  .field label svg { width: 1rem; height: 1rem; color: var(--blue-500); }
+  .field .control { position: relative; }
+  .field input {
+    width: 100%; padding: 0.75rem 1rem; background: var(--slate-50);
+    border: 1px solid var(--slate-200); border-radius: 0.5rem; outline: none;
+    font: inherit; font-size: 1rem; color: var(--slate-800);
+    transition: box-shadow .15s ease, border-color .15s ease;
+  }
+  .field input::placeholder { color: var(--slate-400); }
+  .field input:focus { border-color: transparent; box-shadow: 0 0 0 2px var(--blue-500); }
+  .field input[aria-invalid="true"] { box-shadow: 0 0 0 2px var(--red-500); border-color: transparent; }
+  .field .suffix { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); color: var(--slate-400); font-size: 0.875rem; font-weight: 500; pointer-events: none; }
+  .field .hint { font-size: 0.75rem; color: var(--slate-400); }
+  .field .err { font-size: 0.75rem; color: var(--red-500); font-weight: 500; }
+  .submit-wrap { padding-top: 1rem; }
+  .submit {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    background: var(--blue-600); color: #fff; padding: 0.875rem 1.5rem; border: 0;
+    border-radius: 0.5rem; font: inherit; font-size: 1rem; font-weight: 500; cursor: pointer;
+    box-shadow: var(--shadow-lg); transition: background-color .15s ease, transform .1s ease;
+  }
+  .submit:hover:not(:disabled) { background: var(--blue-700); transform: scale(1.01); }
+  .submit:active:not(:disabled) { transform: scale(0.99); }
+  .submit:disabled { opacity: .7; cursor: not-allowed; }
+  .submit svg { width: 1rem; height: 1rem; }
+  .submit .spin { width: 1.25rem; height: 1.25rem; }
+  .fineprint { text-align: center; font-size: 0.75rem; color: var(--slate-400); margin-top: 1rem; }
+  .form-error { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 0.8125rem; padding: 0.75rem 1rem; border-radius: 0.5rem; }
+
+  /* --- Stats --- */
+  .stat-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+  @media (min-width: 768px) { .stat-grid { grid-template-columns: repeat(3, 1fr); } }
+  .stat { padding: 1rem; background: var(--slate-50); border-radius: 0.5rem; border: 1px solid #f1f5f9; }
+  .stat-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
+  .stat-head span { color: var(--slate-500); font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-head svg { width: 1rem; height: 1rem; color: var(--slate-400); }
+  .stat-value { display: flex; align-items: baseline; gap: 0.25rem; }
+  .stat-value b { font-size: 1.5rem; font-weight: 700; color: var(--slate-800); }
+  .stat-value i { font-style: normal; font-size: 0.875rem; color: var(--slate-500); }
+  .stat-bar { margin-top: 0.75rem; }
+  .stat-track { width: 100%; background: var(--slate-200); border-radius: 9999px; height: 0.375rem; overflow: hidden; }
+  .stat-fill { height: 100%; border-radius: 9999px; transition: width .5s ease; }
+  .stat-note { font-size: 0.75rem; color: var(--slate-400); margin-top: 0.375rem; }
+
+  /* --- Charts --- */
+  .section-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem; }
+  .section-head svg { width: 1.25rem; height: 1.25rem; color: var(--blue-600); }
+  .section-head h3 { font-size: 1rem; font-weight: 600; color: var(--slate-800); }
+  .chart-blocks { display: flex; flex-direction: column; gap: 2rem; }
+  .chart-title { font-size: 0.875rem; font-weight: 500; color: var(--slate-600); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+  .chart-title svg { width: 1rem; height: 1rem; }
+  .divider { width: 100%; height: 1px; background: #f1f5f9; }
+  .chart { height: 12rem; display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem; padding-top: 1rem; }
+  .bucket { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; flex: 1 1 0; }
+  .bucket-track { position: relative; width: 100%; display: flex; justify-content: center; align-items: flex-end; height: 8rem; background: var(--slate-100); border-radius: 0.125rem 0.125rem 0 0; overflow: hidden; }
+  .bucket-fill { width: 100%; opacity: .8; transition: height .5s ease, opacity .2s ease; }
+  .bucket:hover .bucket-fill { opacity: 1; }
+  .bucket-count { position: absolute; bottom: 0.25rem; font-size: 0.625rem; color: var(--slate-500); font-weight: 500; }
+  .bucket-label { font-size: 0.625rem; color: var(--slate-400); text-align: center; line-height: 1.2; }
+
+  /* --- Impact --- */
+  .impact-note { padding: 1rem; background: var(--amber-50); border-radius: 0.5rem; border: 1px solid var(--amber-100); display: flex; gap: 0.75rem; }
+  .impact-note svg { width: 1.25rem; height: 1.25rem; color: var(--amber-600); flex-shrink: 0; margin-top: 0.125rem; }
+  .impact-note h3 { font-size: 0.875rem; font-weight: 700; color: var(--amber-900); }
+  .impact-note p { font-size: 0.875rem; color: var(--amber-700); margin-top: 0.25rem; }
+  .impact { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-sm); border: 1px solid var(--slate-200); overflow: hidden; }
+  .impact-inner { padding: 1.5rem; }
+  .impact-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+  .impact-title { font-size: 0.875rem; font-weight: 500; color: var(--slate-500); text-transform: uppercase; letter-spacing: 0.025em; margin-bottom: 0.25rem; }
+  .impact-value { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+  .impact-value h3 { font-size: 1.875rem; font-weight: 700; color: var(--slate-800); line-height: 1.15; }
+  .impact-value span { font-size: 0.875rem; font-weight: 500; color: var(--slate-500); }
+  .impact-icon { padding: 0.75rem; border-radius: var(--radius); flex-shrink: 0; }
+  .impact-icon svg { width: 1.5rem; height: 1.5rem; }
+  .impact-foot { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #f1f5f9; }
+  .impact-foot p { font-size: 0.875rem; color: var(--slate-600); margin-bottom: 0.5rem; }
+  .formula { background: var(--slate-50); padding: 0.5rem 0.75rem; border-radius: 0.25rem; font-size: 0.75rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--slate-500); word-break: break-word; }
+
+  /* --- Misc --- */
+  .stack { display: flex; flex-direction: column; gap: 1.5rem; }
+  .stack-sm { display: flex; flex-direction: column; gap: 1rem; }
+  .center { text-align: center; }
+  .pill { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--slate-400); background: #fff; padding: 0.5rem 1rem; border-radius: 9999px; border: 1px solid var(--slate-200); box-shadow: var(--shadow-sm); font-size: 0.875rem; }
+  .pill svg { width: 1rem; height: 1rem; }
+  .pill strong { color: var(--slate-700); }
+  .empty { padding: 3rem 1.5rem; text-align: center; }
+  .empty svg { width: 2rem; height: 2rem; color: var(--slate-300); margin: 0 auto 0.75rem; display: block; }
+  .empty h3 { font-size: 1rem; font-weight: 600; color: var(--slate-700); margin-bottom: 0.375rem; }
+  .empty p { font-size: 0.875rem; color: var(--slate-500); max-width: 24rem; margin: 0 auto 1.25rem; }
+  .link-btn { background: none; border: 0; font: inherit; font-size: 0.875rem; font-weight: 500; color: var(--blue-600); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%);
+    background: var(--slate-800); color: #fff; font-size: 0.8125rem; font-weight: 500;
+    padding: 0.625rem 1rem; border-radius: 9999px; box-shadow: 0 10px 15px -3px rgb(0 0 0 / .25);
+    opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 50; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-0.25rem); }
+  .hidden { display: none !important; }
+  .spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  footer.site { text-align: center; font-size: 0.75rem; color: var(--slate-400); padding-bottom: 1rem; }
+  footer.site a { color: var(--slate-500); }
+</style>
+</head>
+<body>
+<noscript>
+  <div style="max-width:42rem;margin:2rem auto;padding:1rem;background:#fff;border:1px solid #e2e8f0;border-radius:.75rem">
+    This survey needs JavaScript to record and chart responses. No account or sign-in is required — just enable JavaScript.
+  </div>
+</noscript>
+
+<!-- Icon sprite (lucide-style) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="i-activity"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></g>
+    <g id="i-play"><polygon points="6 3 20 12 6 21 6 3"/></g>
+    <g id="i-plane"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></g>
+    <g id="i-message"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></g>
+    <g id="i-chart"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></g>
+    <g id="i-send"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></g>
+    <g id="i-refresh"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></g>
+    <g id="i-users"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></g>
+    <g id="i-zap"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></g>
+    <g id="i-brain"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/></g>
+    <g id="i-battery"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/></g>
+    <g id="i-download"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></g>
+    <g id="i-upload"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></g>
+    <g id="i-rotate"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></g>
+    <g id="i-trash"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></g>
+    <g id="i-device"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 18h6"/></g>
+    <g id="i-cloud"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></g>
+    <g id="i-alert"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></g>
+  </defs>
+</svg>
+
+<div class="page">
+  <div class="wrap">
+
+    <header class="header">
+      <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-activity"/></svg></div>
+      <h1>Digital &amp; Physical Footprint</h1>
+      <p>Anonymous Monthly Consumption Survey</p>
+    </header>
+
+    <div id="mode-notice" class="mode" role="status"></div>
+
+    <div class="nav-wrap">
+      <div class="tabs" role="tablist" aria-label="Survey sections">
+        <button class="tab" role="tab" id="tab-form" data-view="form" aria-selected="true" aria-controls="view-form">Take Survey</button>
+        <button class="tab" role="tab" id="tab-results" data-view="results" aria-selected="false" aria-controls="view-results">Results (<span id="tab-count">0</span>)</button>
+        <button class="tab tab-amber" role="tab" id="tab-impact" data-view="impact" aria-selected="false" aria-controls="view-impact">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-zap"/></svg>
+          Energy Impact
+        </button>
+      </div>
+
+      <div class="actions">
+        <button class="chip" id="btn-new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-rotate"/></svg>New Entry</button>
+        <button class="chip" id="btn-download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-download"/></svg>Download CSV</button>
+        <button class="chip" id="btn-import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-upload"/></svg>Import Data</button>
+        <button class="chip chip-danger hidden" id="btn-clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"/></svg>Clear Data</button>
+        <input type="file" id="file-input" accept=".json,.csv,application/json,text/csv" class="hidden">
+      </div>
+    </div>
+
+    <!-- Form view -->
+    <section id="view-form" role="tabpanel" aria-labelledby="tab-form">
+      <div class="card card-pad">
+        <form id="survey-form" novalidate>
+          <div id="form-error" class="form-error hidden" role="alert"></div>
+          <div class="fields">
+            <div class="field">
+              <label for="streamingHours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-play"/></svg>Monthly Streaming Hours</label>
+              <div class="control">
+                <input id="streamingHours" name="streamingHours" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 45" autocomplete="off">
+                <span class="suffix">hours</span>
+              </div>
+              <p class="err hidden" data-err-for="streamingHours"></p>
+            </div>
+
+            <div class="field">
+              <label for="flightHours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plane"/></svg>Monthly Flight Hours</label>
+              <div class="control">
+                <input id="flightHours" name="flightHours" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 2 (average if needed)" autocomplete="off">
+                <span class="suffix">hours</span>
+              </div>
+              <p class="err hidden" data-err-for="flightHours"></p>
+            </div>
+
+            <div class="field">
+              <label for="promptCount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-message"/></svg>Monthly AI Prompts</label>
+              <div class="control">
+                <input id="promptCount" name="promptCount" type="number" inputmode="numeric" min="0" step="any" placeholder="e.g. 150" autocomplete="off">
+                <span class="suffix">prompts</span>
+              </div>
+              <p class="err hidden" data-err-for="promptCount"></p>
+            </div>
+          </div>
+
+          <div class="submit-wrap">
+            <button type="submit" class="submit" id="btn-submit">
+              <span class="submit-label">Submit Response</span>
+              <svg class="submit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"/></svg>
+              <svg class="spin submit-spin hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-refresh"/></svg>
+            </button>
+            <p class="fineprint" id="submit-fineprint"></p>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Results view -->
+    <section id="view-results" class="hidden" role="tabpanel" aria-labelledby="tab-results"></section>
+
+    <!-- Impact view -->
+    <section id="view-impact" class="hidden" role="tabpanel" aria-labelledby="tab-impact"></section>
+
+    <footer class="site">
+      No account, no sign-in, no tracking. <span id="foot-mode"></span>
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------ *
+   * Configuration
+   *
+   * By default every response lives in this browser's localStorage, so the
+   * page runs anywhere with no account, no API key and no sign-in.
+   *
+   * To pool responses across people, point the page at any JSON endpoint
+   * that speaks the two-call contract below (see survey-api-worker.js):
+   *   GET  <endpoint>  -> { responses: [ ... ] }   (or a bare array)
+   *   POST <endpoint>  -> { response: { ... } }    (body = one response)
+   * Either set SURVEY_API here, or append ?api=https://your-endpoint to
+   * the page URL.
+   * ------------------------------------------------------------------ */
+  var SURVEY_API = null;
+
+  var STORAGE_KEY = 'footprint-survey/responses/v1';
+  var PARTICIPANT_KEY = 'footprint-survey/participant/v1';
+  var POLL_MS = 15000;
+
+  /* ---------------------------- utilities ---------------------------- */
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+
+  function uid() {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+      if (window.crypto && window.crypto.getRandomValues) {
+        var b = new Uint8Array(16);
+        window.crypto.getRandomValues(b);
+        return Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      }
+    } catch (e) { /* fall through */ }
+    return 'id-' + Math.random().toString(36).slice(2) + '-' + String(new Date().getTime());
+  }
+
+  function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function icon(id, cls) {
+    return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#' + id + '"/></svg>';
+  }
+
+  function fmt(n, maxDigits) {
+    if (!isFinite(n)) return '0';
+    return n.toLocaleString(undefined, { maximumFractionDigits: maxDigits });
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 3200);
+  }
+
+  /* Safe localStorage — private-mode Safari and blocked-cookie browsers throw. */
+  var mem = {};
+  var ls = {
+    available: (function () {
+      try {
+        var k = '__fs_probe__';
+        window.localStorage.setItem(k, '1');
+        window.localStorage.removeItem(k);
+        return true;
+      } catch (e) { return false; }
+    })(),
+    get: function (k) {
+      try { return this.available ? window.localStorage.getItem(k) : (k in mem ? mem[k] : null); }
+      catch (e) { return null; }
+    },
+    set: function (k, v) {
+      try { if (this.available) { window.localStorage.setItem(k, v); return true; } } catch (e) { /* quota / blocked */ }
+      mem[k] = v;
+      return false;
+    },
+    remove: function (k) {
+      try { if (this.available) window.localStorage.removeItem(k); } catch (e) { /* ignore */ }
+      delete mem[k];
+    }
+  };
+
+  /* ------------------------- response records ------------------------ */
+
+  function normalise(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var streaming = num(raw.streamingHours);
+    var flight = num(raw.flightHours);
+    var prompts = num(raw.promptCount);
+    if (streaming < 0 || flight < 0 || prompts < 0) return null;
+    var ts = raw.timestamp;
+    if (ts && typeof ts === 'object' && typeof ts.seconds === 'number') ts = new Date(ts.seconds * 1000).toISOString();
+    if (typeof ts === 'number') ts = new Date(ts).toISOString();
+    if (typeof ts !== 'string' || !ts) ts = '';
+    return {
+      id: String(raw.id || uid()),
+      timestamp: ts,
+      streamingHours: streaming,
+      flightHours: flight,
+      promptCount: prompts,
+      participantId: raw.participantId ? String(raw.participantId) : ''
+    };
+  }
+
+  function participantId() {
+    var id = ls.get(PARTICIPANT_KEY);
+    if (!id) { id = uid(); ls.set(PARTICIPANT_KEY, id); }
+    return id;
+  }
+
+  /* ------------------------------ stores ----------------------------- */
+  /* Both stores expose the same surface, so the UI never knows which one
+     it is talking to: load(), all(), add(), importMany(), clear(), onChange() */
+
+  function createLocalStore() {
+    var responses = [];
+    var listeners = [];
+    function emit() { listeners.forEach(function (fn) { fn(responses.slice()); }); }
+    function persist() {
+      var ok = ls.set(STORAGE_KEY, JSON.stringify(responses));
+      if (!ok && ls.available) toast('Storage is full — export your data.');
+    }
+    function read() {
+      var raw = ls.get(STORAGE_KEY);
+      if (!raw) return [];
+      try {
+        var parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.map(normalise).filter(Boolean);
+      } catch (e) { return []; }
+    }
+    window.addEventListener('storage', function (e) {
+      if (e.key !== STORAGE_KEY) return;
+      responses = read();
+      emit();
+    });
+    return {
+      mode: 'local',
+      writable: true,
+      canClear: true,
+      label: ls.available ? 'Saved in this browser' : 'Saved for this session only',
+      detail: ls.available
+        ? 'Responses stay on this device. Nothing is uploaded and no sign-in is needed. Use Download CSV or Import Data to combine devices.'
+        : 'This browser is blocking local storage, so responses last until you close the tab. Download your CSV before leaving.',
+      load: function () { responses = read(); emit(); return Promise.resolve(responses.slice()); },
+      all: function () { return responses.slice(); },
+      add: function (entry) { responses = responses.concat([entry]); persist(); emit(); return Promise.resolve(entry); },
+      importMany: function (list) {
+        var seen = {};
+        responses.forEach(function (r) { seen[r.id] = true; });
+        var added = list.filter(function (r) { if (seen[r.id]) return false; seen[r.id] = true; return true; });
+        if (added.length) { responses = responses.concat(added); persist(); emit(); }
+        return Promise.resolve(added.length);
+      },
+      clear: function () { responses = []; ls.remove(STORAGE_KEY); emit(); return Promise.resolve(); },
+      onChange: function (fn) { listeners.push(fn); }
+    };
+  }
+
+  function createRemoteStore(endpoint) {
+    var responses = [];
+    var listeners = [];
+    var failed = false;
+    function emit() { listeners.forEach(function (fn) { fn(responses.slice()); }); }
+    function parse(payload) {
+      var list = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.responses) ? payload.responses : []);
+      return list.map(normalise).filter(Boolean);
+    }
+    function refresh() {
+      return fetch(endpoint, { headers: { Accept: 'application/json' }, cache: 'no-store' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function (payload) {
+          failed = false;
+          responses = parse(payload);
+          emit();
+          return responses.slice();
+        })
+        .catch(function (err) {
+          failed = true;
+          store.detail = 'Could not reach the shared endpoint (' + err.message + '). Responses you submit now are not being saved.';
+          emit();
+          throw err;
+        });
+    }
+    var store = {
+      mode: 'shared',
+      writable: true,
+      canClear: false,
+      label: 'Shared with everyone using this link',
+      detail: 'Responses go to the endpoint below. Still no account and no sign-in.',
+      endpoint: endpoint,
+      failed: function () { return failed; },
+      load: function () { return refresh().catch(function () { return []; }); },
+      all: function () { return responses.slice(); },
+      add: function (entry) {
+        return fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(entry)
+        }).then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json().catch(function () { return null; });
+        }).then(function (payload) {
+          var saved = normalise(payload && payload.response ? payload.response : entry) || entry;
+          responses = responses.concat([saved]);
+          emit();
+          refresh().catch(function () { /* the optimistic copy stands in */ });
+          return saved;
+        });
+      },
+      importMany: function (list) {
+        var chain = Promise.resolve(0);
+        list.forEach(function (r) {
+          chain = chain.then(function (n) { return store.add(r).then(function () { return n + 1; }); });
+        });
+        return chain;
+      },
+      clear: function () { return Promise.reject(new Error('Shared responses can only be cleared on the server.')); },
+      onChange: function (fn) { listeners.push(fn); },
+      startPolling: function () {
+        setInterval(function () {
+          if (document.hidden) return;
+          refresh().catch(function () { /* surfaced in the notice */ });
+        }, POLL_MS);
+      }
+    };
+    return store;
+  }
+
+  function resolveEndpoint() {
+    var raw = null;
+    try { raw = new URLSearchParams(window.location.search).get('api'); } catch (e) { raw = null; }
+    if (!raw) raw = SURVEY_API;
+    if (!raw) return null;
+    try {
+      var u = new URL(raw, window.location.href);
+      var localhost = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+      if (u.protocol !== 'https:' && !(u.protocol === 'http:' && localhost)) return null;
+      return u.href.replace(/\/$/, '');
+    } catch (e) { return null; }
+  }
+
+  var endpoint = resolveEndpoint();
+  var store = endpoint ? createRemoteStore(endpoint) : createLocalStore();
+
+  /* ------------------------------- state ----------------------------- */
+
+  var state = { view: 'form', responses: [], submitting: false };
+
+  function statsOf(responses) {
+    var total = { streaming: 0, flight: 0, prompt: 0 };
+    var max = { streaming: 0, flight: 0, prompt: 0 };
+    responses.forEach(function (r) {
+      total.streaming += num(r.streamingHours);
+      total.flight += num(r.flightHours);
+      total.prompt += num(r.promptCount);
+      max.streaming = Math.max(max.streaming, num(r.streamingHours));
+      max.flight = Math.max(max.flight, num(r.flightHours));
+      max.prompt = Math.max(max.prompt, num(r.promptCount));
+    });
+    var n = responses.length;
+    return {
+      count: n,
+      total: total,
+      max: max,
+      avg: {
+        streaming: n ? Math.round(total.streaming / n) : 0,
+        flight: n ? Math.round(total.flight / n) : 0,
+        prompt: n ? Math.round(total.prompt / n) : 0
+      }
+    };
+  }
+
+  /* Formulas are unchanged from the original survey. */
+  function impactOf(stats) {
+    return {
+      streamingEnergy: ((stats.total.streaming * 3600) / 10) * 0.0003,
+      promptEnergy: stats.total.prompt * 0.0003,
+      gpt4Models: stats.total.flight / 18
+    };
+  }
+
+  function bucketsFor(responses, key) {
+    if (!responses.length) return [];
+    var values = responses.map(function (r) { return num(r[key]); });
+    var max = Math.max.apply(null, values.concat([10]));
+    var step = max / 5;
+    var ranges = [];
+    for (var i = 0; i < 5; i++) {
+      ranges.push({
+        count: 0,
+        label: Math.round(i * step) + '-' + Math.round((i + 1) * step)
+      });
+    }
+    values.forEach(function (v) {
+      var idx = Math.min(4, Math.floor(v / step));
+      if (ranges[idx]) ranges[idx].count++;
+    });
+    var maxCount = Math.max.apply(null, ranges.map(function (r) { return r.count; }));
+    return ranges.map(function (r) {
+      r.height = maxCount ? (r.count / maxCount) * 100 : 0;
+      return r;
+    });
+  }
+
+  /* ------------------------------ render ----------------------------- */
+
+  function renderMode() {
+    var el = $('#mode-notice');
+    var broken = store.mode === 'shared' && store.failed && store.failed();
+    el.className = 'mode' + (broken ? ' is-error' : (store.mode === 'shared' ? ' is-shared' : ''));
+    var iconId = broken ? 'i-alert' : (store.mode === 'shared' ? 'i-cloud' : 'i-device');
+    var extra = store.mode === 'shared' ? ' <code>' + esc(store.endpoint) + '</code>' : '';
+    el.innerHTML = icon(iconId) + '<div><strong>' + esc(store.label) + '</strong> <span>' + esc(store.detail) + extra + '</span></div>';
+    $('#foot-mode').textContent = store.mode === 'shared' ? 'Shared results mode.' : 'Everything stays on this device.';
+    $('#submit-fineprint').textContent = store.mode === 'shared'
+      ? 'Your response is added anonymously to the shared dataset for this link.'
+      : 'Your response is stored anonymously in this browser only.';
+    $('#btn-clear').classList.toggle('hidden', !store.canClear);
+  }
+
+  function renderNav() {
+    $('#tab-count').textContent = String(state.responses.length);
+    ['form', 'results', 'impact'].forEach(function (v) {
+      var tab = $('#tab-' + v);
+      tab.setAttribute('aria-selected', String(state.view === v));
+      $('#view-' + v).classList.toggle('hidden', state.view !== v);
+    });
+    $('#btn-download').disabled = state.responses.length === 0;
+  }
+
+  function statCard(title, value, unit, iconId, max, color) {
+    var pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
+    return '' +
+      '<div class="stat">' +
+        '<div class="stat-head"><span>' + esc(title) + '</span>' + icon(iconId) + '</div>' +
+        '<div class="stat-value"><b>' + esc(fmt(value, 1)) + '</b><i>' + esc(unit) + '</i></div>' +
+        '<div class="stat-bar">' +
+          '<div class="stat-track"><div class="stat-fill" style="width:' + pct + '%;background:' + color + '"></div></div>' +
+          '<p class="stat-note">Highest response: ' + esc(fmt(max, 1)) + ' ' + esc(unit) + '</p>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function chartBlock(title, iconId, iconColor, key, barColor) {
+    var buckets = bucketsFor(state.responses, key);
+    var bars = buckets.map(function (b) {
+      return '<div class="bucket">' +
+        '<div class="bucket-track">' +
+          '<div class="bucket-fill" style="height:' + b.height + '%;background:' + barColor + '"></div>' +
+          '<span class="bucket-count"' + (b.height >= 18 ? ' style="color:#fff"' : '') + '>' + (b.count > 0 ? b.count : '') + '</span>' +
+        '</div>' +
+        '<span class="bucket-label">' + esc(b.label) + '</span>' +
+      '</div>';
+    }).join('');
+    return '<div>' +
+      '<h4 class="chart-title" style="color:var(--slate-600)">' +
+        '<span style="color:' + iconColor + ';display:inline-flex">' + icon(iconId) + '</span>' + esc(title) +
+      '</h4>' +
+      '<div class="chart">' + bars + '</div>' +
+    '</div>';
+  }
+
+  function emptyState(message) {
+    return '<div class="card empty">' + icon('i-chart') +
+      '<h3>No responses yet</h3>' +
+      '<p>' + esc(message) + '</p>' +
+      '<button class="link-btn" data-goto="form">Take the survey</button>' +
+    '</div>';
+  }
+
+  function renderResults() {
+    var el = $('#view-results');
+    if (!state.responses.length) {
+      el.innerHTML = emptyState(store.mode === 'shared'
+        ? 'Nobody has answered on this link yet. Be the first, or import an existing CSV.'
+        : 'Answer the survey on this device, or import a CSV exported from another device.');
+      return;
+    }
+    var s = statsOf(state.responses);
+    el.innerHTML = '' +
+      '<div class="stack">' +
+        '<div class="stat-grid">' +
+          statCard('Avg Streaming', s.avg.streaming, 'hrs', 'i-play', s.max.streaming, 'var(--indigo-500)') +
+          statCard('Avg Flights', s.avg.flight, 'hrs', 'i-plane', s.max.flight, 'var(--sky-500)') +
+          statCard('Avg Prompts', s.avg.prompt, 'req', 'i-message', s.max.prompt, 'var(--emerald-500)') +
+        '</div>' +
+        '<div class="card card-pad">' +
+          '<div class="section-head">' + icon('i-chart') + '<h3>Response Distribution</h3></div>' +
+          '<div class="chart-blocks">' +
+            chartBlock('Streaming Hours / Month', 'i-play', 'var(--indigo-500)', 'streamingHours', 'var(--indigo-500)') +
+            '<div class="divider"></div>' +
+            chartBlock('Flight Hours / Month', 'i-plane', 'var(--sky-500)', 'flightHours', 'var(--sky-500)') +
+            '<div class="divider"></div>' +
+            chartBlock('AI Prompts / Month', 'i-message', 'var(--emerald-500)', 'promptCount', 'var(--emerald-500)') +
+          '</div>' +
+        '</div>' +
+        '<div class="center">' +
+          '<div class="pill">' + icon('i-users') + '<span>Total Participants: <strong>' + s.count + '</strong></span></div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function impactCard(title, value, unit, iconId, description, formula, color) {
+    return '' +
+      '<div class="impact">' +
+        '<div class="impact-inner">' +
+          '<div class="impact-top">' +
+            '<div>' +
+              '<p class="impact-title">' + esc(title) + '</p>' +
+              '<div class="impact-value"><h3>' + esc(value) + '</h3><span>' + esc(unit) + '</span></div>' +
+            '</div>' +
+            '<div class="impact-icon" style="background:' + color + '1a;color:' + color + '">' + icon(iconId) + '</div>' +
+          '</div>' +
+          '<div class="impact-foot">' +
+            '<p>' + esc(description) + '</p>' +
+            '<div class="formula">' + esc(formula) + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function renderImpact() {
+    var el = $('#view-impact');
+    if (!state.responses.length) {
+      el.innerHTML = emptyState('Energy impact is calculated from submitted responses. Add one to see the numbers.');
+      return;
+    }
+    var s = statsOf(state.responses);
+    var impact = impactOf(s);
+    el.innerHTML = '' +
+      '<div class="stack-sm">' +
+        '<div class="impact-note">' + icon('i-zap') +
+          '<div><h3>Total Community Footprint</h3>' +
+          '<p>Calculations based on the aggregated data of all ' + s.count + ' participant' + (s.count === 1 ? '' : 's') + '.</p></div>' +
+        '</div>' +
+        impactCard('Streaming Energy Impact', fmt(impact.streamingEnergy, 2), 'kWh', 'i-battery',
+          'Total energy consumed by community streaming habits.',
+          '(Total Hours × 3600 ÷ 10) × 0.0003 kWh', '#ef4444') +
+        impactCard('AI Prompt Energy Impact', fmt(impact.promptEnergy, 2), 'kWh', 'i-zap',
+          'Total energy consumed by community AI usage.',
+          'Total Prompts × 0.0003 kWh', '#f97316') +
+        impactCard('Total Monthly Flight Hours', fmt(s.total.flight, 1), 'hours', 'i-plane',
+          'Total time spent flying by the community each month.',
+          'Sum of all Flight Hours', '#0ea5e9') +
+        impactCard('You Could Have Trained GPT-4 Model Equivalents', fmt(impact.gpt4Models, 1), 'Models', 'i-brain',
+          'Equivalent number of GPT-4 sized models that could have been trained with the flight energy.',
+          'Total Flight Hours ÷ 18', '#9333ea') +
+      '</div>';
+  }
+
+  function render() {
+    renderMode();
+    renderNav();
+    if (state.view === 'results') renderResults();
+    if (state.view === 'impact') renderImpact();
+  }
+
+  function setView(view) { state.view = view; render(); }
+
+  /* ------------------------------- CSV -------------------------------- */
+
+  var CSV_HEADER = 'ID,Timestamp,Streaming Hours,Flight Hours,Prompt Count,Streaming Energy (kWh),Prompt Energy (kWh),GPT-4 Equivalents';
+
+  function csvCell(v) {
+    var s = v === null || v === undefined ? '' : String(v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function toCsv(responses) {
+    var rows = responses.map(function (r) {
+      var streaming = num(r.streamingHours);
+      var flights = num(r.flightHours);
+      var prompts = num(r.promptCount);
+      /* Row maths mirrors the Impact view exactly. */
+      var streamEnergy = ((streaming * 3600) / 10) * 0.0003;
+      var promptEnergy = prompts * 0.0003;
+      var gpt4 = flights / 18;
+      return [r.id, r.timestamp, streaming, flights, prompts,
+        streamEnergy.toFixed(6), promptEnergy.toFixed(6), gpt4.toFixed(4)].map(csvCell).join(',');
+    });
+    return [CSV_HEADER].concat(rows).join('\n');
+  }
+
+  function parseCsv(text) {
+    var rows = [];
+    var row = [];
+    var field = '';
+    var quoted = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charAt(i);
+      if (quoted) {
+        if (c === '"') {
+          if (text.charAt(i + 1) === '"') { field += '"'; i++; }
+          else quoted = false;
+        } else field += c;
+      } else if (c === '"') { quoted = true; }
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text.charAt(i + 1) === '\n') i++;
+        row.push(field); field = '';
+        if (row.length > 1 || row[0] !== '') rows.push(row);
+        row = [];
+      } else field += c;
+    }
+    row.push(field);
+    if (row.length > 1 || row[0] !== '') rows.push(row);
+    if (!rows.length) return [];
+
+    var header = rows[0].map(function (h) { return h.trim().toLowerCase(); });
+    function col() {
+      for (var a = 0; a < arguments.length; a++) {
+        var idx = header.indexOf(arguments[a]);
+        if (idx !== -1) return idx;
+      }
+      return -1;
+    }
+    var cId = col('id');
+    var cTs = col('timestamp', 'time', 'date');
+    var cS = col('streaming hours', 'streaminghours');
+    var cF = col('flight hours', 'flighthours');
+    var cP = col('prompt count', 'promptcount', 'prompts');
+    if (cS === -1 || cF === -1 || cP === -1) throw new Error('missing Streaming/Flight/Prompt columns');
+
+    return rows.slice(1).map(function (r) {
+      return normalise({
+        id: cId !== -1 ? r[cId] : '',
+        timestamp: cTs !== -1 ? r[cTs] : '',
+        streamingHours: r[cS],
+        flightHours: r[cF],
+        promptCount: r[cP]
+      });
+    }).filter(Boolean);
+  }
+
+  function download(filename, text, mime) {
+    var blob = new Blob([text], { type: mime + ';charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  /* ------------------------------ handlers ---------------------------- */
+
+  var FIELDS = ['streamingHours', 'flightHours', 'promptCount'];
+
+  function showFieldError(name, message) {
+    var input = document.getElementById(name);
+    var err = document.querySelector('[data-err-for="' + name + '"]');
+    if (message) {
+      input.setAttribute('aria-invalid', 'true');
+      err.textContent = message;
+      err.classList.remove('hidden');
+    } else {
+      input.removeAttribute('aria-invalid');
+      err.textContent = '';
+      err.classList.add('hidden');
+    }
+  }
+
+  function readForm() {
+    var values = {};
+    var valid = true;
+    FIELDS.forEach(function (name) {
+      var raw = document.getElementById(name).value.trim();
+      if (raw === '') { showFieldError(name, 'Required — enter 0 if none.'); valid = false; return; }
+      var n = Number(raw);
+      if (!isFinite(n)) { showFieldError(name, 'Enter a number.'); valid = false; return; }
+      if (n < 0) { showFieldError(name, 'Cannot be negative.'); valid = false; return; }
+      showFieldError(name, '');
+      values[name] = n;
+    });
+    return valid ? values : null;
+  }
+
+  function setSubmitting(on) {
+    state.submitting = on;
+    var btn = $('#btn-submit');
+    btn.disabled = on;
+    $('.submit-label', btn).classList.toggle('hidden', on);
+    $('.submit-icon', btn).classList.toggle('hidden', on);
+    $('.submit-spin', btn).classList.toggle('hidden', !on);
+  }
+
+  function resetForm() {
+    FIELDS.forEach(function (name) {
+      document.getElementById(name).value = '';
+      showFieldError(name, '');
+    });
+    $('#form-error').classList.add('hidden');
+  }
+
+  $('#survey-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (state.submitting) return;
+    var values = readForm();
+    if (!values) return;
+
+    setSubmitting(true);
+    $('#form-error').classList.add('hidden');
+
+    var entry = {
+      id: uid(),
+      timestamp: new Date().toISOString(),
+      streamingHours: values.streamingHours,
+      flightHours: values.flightHours,
+      promptCount: values.promptCount,
+      participantId: participantId()
+    };
+
+    store.add(entry).then(function () {
+      resetForm();
+      setView('results');
+      toast('Response recorded. Thank you!');
+    }).catch(function (err) {
+      var box = $('#form-error');
+      box.textContent = 'Could not save your response: ' + err.message + '. Nothing was lost — try again.';
+      box.classList.remove('hidden');
+    }).then(function () { setSubmitting(false); });
+  });
+
+  document.querySelectorAll('.tab').forEach(function (tab) {
+    tab.addEventListener('click', function () { setView(tab.getAttribute('data-view')); });
+  });
+
+  document.addEventListener('click', function (e) {
+    var target = e.target.closest ? e.target.closest('[data-goto]') : null;
+    if (target) setView(target.getAttribute('data-goto'));
+  });
+
+  $('#btn-new').addEventListener('click', function () {
+    resetForm();
+    setView('form');
+    document.getElementById('streamingHours').focus();
+  });
+
+  $('#btn-download').addEventListener('click', function () {
+    if (!state.responses.length) return;
+    download('footprint_survey_full_impact.csv', toCsv(state.responses), 'text/csv');
+    toast('CSV downloaded (' + state.responses.length + ' responses).');
+  });
+
+  $('#btn-import').addEventListener('click', function () { $('#file-input').click(); });
+
+  $('#file-input').addEventListener('change', function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var text = String(reader.result || '').replace(/^\uFEFF/, '');
+      var records;
+      try {
+        // Sniff the content rather than trusting the file name — exported files
+        // get renamed, and browsers hand back extension-less temp copies.
+        var head = text.replace(/^\s+/, '').charAt(0);
+        if (head === '{' || head === '[') {
+          var parsed = JSON.parse(text);
+          var list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.responses) ? parsed.responses : []);
+          records = list.map(normalise).filter(Boolean);
+        } else {
+          records = parseCsv(text);
+        }
+      } catch (err) {
+        toast('Could not read that file: ' + err.message);
+        return;
+      }
+      if (!records.length) { toast('No usable responses found in that file.'); return; }
+      store.importMany(records).then(function (n) {
+        toast(n ? 'Imported ' + n + ' response' + (n === 1 ? '' : 's') + '.' : 'Those responses were already here.');
+        if (n) setView('results');
+      }).catch(function (err) { toast('Import failed: ' + err.message); });
+    };
+    reader.onerror = function () { toast('Could not read that file.'); };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  $('#btn-clear').addEventListener('click', function () {
+    if (!state.responses.length) { toast('There is nothing stored yet.'); return; }
+    if (!window.confirm('Delete all ' + state.responses.length + ' responses stored in this browser? Download the CSV first if you want to keep them.')) return;
+    store.clear().then(function () { toast('Local responses cleared.'); setView('form'); });
+  });
+
+  /* ------------------------------- boot ------------------------------- */
+
+  store.onChange(function (responses) {
+    state.responses = responses;
+    render();
+  });
+
+  render();
+
+  store.load().then(function () {
+    if (store.startPolling) store.startPolling();
+  });
+})();
+</script>
+</body>
+</html>
